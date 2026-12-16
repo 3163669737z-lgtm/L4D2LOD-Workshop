@@ -34,19 +34,19 @@ namespace LodStudio.Engine
             this.sourceBytes = sourceBytes;
         }
 
-        public static DmxLodSource Read(string path)
+        public static DmxLodSource Read(string path, bool allowMorph = false)
         {
             byte[] bytes = FileUtil.ReadAllBytesShared(path);
             using (var document = DmxDocument.Load(bytes, DeferredMode.Disabled))
             {
                 if (!string.Equals(document.Format, "model", StringComparison.OrdinalIgnoreCase))
                     throw new NotSupportedException("DMX 不是 model 格式");
-                if (document.AllElements.Any(e => e.ClassName == "DmeVertexDeltaData"))
+                if (!allowMorph && document.AllElements.Any(e => e.ClassName == "DmeVertexDeltaData"))
                     throw new NotSupportedException("DMX 含形态目标或表情增量");
 
                 var source = new DmxLodSource(bytes);
                 foreach (var mesh in document.AllElements.Where(e => e.ClassName == "DmeMesh"))
-                    source.AddMesh(mesh);
+                    source.AddMesh(mesh, allowMorph);
                 if (source.TriangleCount == 0)
                     throw new NotSupportedException("DMX 没有可处理的参考网格");
                 return source;
@@ -131,9 +131,9 @@ namespace LodStudio.Engine
             }
         }
 
-        private void AddMesh(Element mesh)
+        private void AddMesh(Element mesh, bool allowMorph)
         {
-            if (Get<ElementArray>(mesh, "deltaStates")?.Count > 0)
+            if (!allowMorph && Get<ElementArray>(mesh, "deltaStates")?.Count > 0)
                 throw new NotSupportedException("DMX 含形态目标或表情增量");
             var bind = Get<Element>(mesh, "bindState");
             var states = Get<ElementArray>(mesh, "baseStates");

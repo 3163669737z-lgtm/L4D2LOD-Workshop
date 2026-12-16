@@ -14,92 +14,106 @@
     </settings:SettingsPageBase.Resources>
 
     <StackPanel>
-        <TextBlock Text="诊断" Style="{StaticResource Set.PageTitle}" />
-        <TextBlock Text="遇到问题时，可以检查引擎和文件夹权限。把报告发给开发者，方便一起查找原因。"
-                   Style="{StaticResource Set.PageSub}" Margin="0,3,0,0" />
-        <controls:Rule Margin="0,14,0,0" />
-
-        <!-- ═══════════ 操作行 ═══════════ -->
-        <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button x:Name="BtnRun" Grid.Column="0" Style="{StaticResource Btn.Secondary}" Height="30" Padding="12,0,12,0">
-                <StackPanel Orientation="Horizontal">
-                    <controls:Icon Kind="Gauge" Size="13" IconBrush="{DynamicResource Brush.InkSoft}" />
-                    <TextBlock Text="运行诊断" Margin="7,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <TextBlock x:Name="TxtStatus" Grid.Column="1" Style="{StaticResource Text.Small}" Margin="12,0,12,0"
-                       VerticalAlignment="Center" Text="尚未运行" />
-            <Button x:Name="BtnCopy" Grid.Column="2" Style="{StaticResource Btn.Secondary}" Height="30"
-                    Padding="12,0,12,0" IsEnabled="False">
-                <StackPanel Orientation="Horizontal">
-                    <controls:Icon Kind="Copy" Size="13" IconBrush="{DynamicResource Brush.InkSoft}" />
-                    <TextBlock Text="复制报告" Margin="7,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-        </Grid>
-
-        <TextBox x:Name="TxtReport" Style="{StaticResource Input.Mono}" Margin="0,10,0,0"
-                 IsReadOnly="True" AcceptsReturn="True" Height="216" Padding="10,8,10,8"
-                 VerticalContentAlignment="Top" TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                 Text="诊断报告会显示在这里。&#10;&#10;点「运行诊断」，就能看看引擎是否就绪、文件夹能不能写入，以及设置文件存在哪儿。" />
-
-        <!-- ═══════════ 环境 ═══════════ -->
-        <controls:Rule Margin="0,14,0,0" />
-        <TextBlock Text="运行环境" Style="{StaticResource Set.GroupTitle}" Margin="0,12,0,0" />
-
-        <Grid Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="92" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="设置文件" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtSettingsFile" Grid.Column="1" Style="{StaticResource Set.Mono}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </Grid>
-        <Grid Margin="0,4,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="92" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="临时目录" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtTempDir" Grid.Column="1" Style="{StaticResource Set.Mono}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </Grid>
-        <Grid Margin="0,4,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="92" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="运行权限" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtPermission" Grid.Column="1" Style="{StaticResource Set.Mono}"
-                       VerticalAlignment="Center" />
-        </Grid>
-        <Grid Margin="0,4,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="92" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="减面引擎" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtReductionEngine" Grid.Column="1" Style="{StaticResource Set.Mono}"
-                       VerticalAlignment="Center" />
-        </Grid>
-
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,2">
-            <Button x:Name="BtnOpenSettingsDir" Style="{StaticResource Btn.Ghost}" Height="30" Padding="10,0,10,0">
-                <StackPanel Orientation="Horizontal">
-                    <controls:Icon Kind="Folder" Size="13" IconBrush="{DynamicResource Brush.InkSoft}" />
-                    <TextBlock Text="打开设置文件夹" Margin="7,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <TextBlock Text="诊断只检查运行环境，工程文件会保留原样。" Style="{StaticResource Set.Hint}"
-                       Margin="10,0,0,0" VerticalAlignment="Center" />
+        <!-- 页头 -->
+        <StackPanel Margin="4,2,4,18">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <controls:Icon Kind="Shield" Size="20" Margin="0,1,0,0" IconBrush="{DynamicResource Brush.AccentTileInk}" VerticalAlignment="Center" />
+                <TextBlock Text="环境诊断" Style="{StaticResource Set.PageTitle}" VerticalAlignment="Center" Margin="9,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="检查引擎、编译器与目录权限，可一键复制报告。"
+                       Style="{StaticResource Set.PageSub}" Margin="0,6,0,0" />
         </StackPanel>
+
+        <!-- 分组 1：环境体检 -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="环境体检" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="BtnRun" Grid.Column="0" Style="{StaticResource Btn.Primary}" Height="32" Padding="14,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:Icon Kind="Gauge" Size="14" Margin="0,1,0,0" IconBrush="{DynamicResource Brush.SignalInk}" VerticalAlignment="Center" />
+                            <TextBlock Text="运行诊断" Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="TxtStatus" Grid.Column="1" Style="{StaticResource Text.Small}" Margin="14,0"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="尚未运行" />
+                    <Button x:Name="BtnCopy" Grid.Column="2" Style="{StaticResource Btn.Secondary}" Height="32"
+                            Padding="14,0" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:Icon Kind="Copy" Size="14" Margin="0,1,0,0" IconBrush="{DynamicResource Brush.InkSoft}" VerticalAlignment="Center" />
+                            <TextBlock Text="复制报告" Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <TextBox x:Name="TxtReport" Style="{StaticResource Input.Mono}" Margin="0,12,0,0"
+                         IsReadOnly="True" AcceptsReturn="True" Height="186" Padding="12,10"
+                         VerticalContentAlignment="Top" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                         Text="点击「运行诊断」检查减面引擎、目录权限与配置状态。" />
+            </StackPanel>
+        </Border>
+
+        <!-- 分组 2：运行环境信息 -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="运行环境" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
+
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="设置文件" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtSettingsFile" Grid.Column="1" Style="{StaticResource Set.Mono}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="临时目录" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtTempDir" Grid.Column="1" Style="{StaticResource Set.Mono}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="运行权限" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtPermission" Grid.Column="1" Style="{StaticResource Set.Mono}"
+                               VerticalAlignment="Center" />
+                </Grid>
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="减面引擎" Style="{StaticResource Set.Hint}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtReductionEngine" Grid.Column="1" Style="{StaticResource Set.Mono}"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,16,0,0">
+                    <Button x:Name="BtnOpenSettingsDir" Style="{StaticResource Set.SmallButton}" Padding="14,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:Icon Kind="Folder" Size="14" Margin="0,1,0,0" IconBrush="{DynamicResource Brush.InkSoft}" VerticalAlignment="Center" />
+                            <TextBlock Text="打开设置文件夹" Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="仅检测本机环境，不修改工程文件。" Style="{StaticResource Set.Hint}"
+                               Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </StackPanel>
 
 </settings:SettingsPageBase>

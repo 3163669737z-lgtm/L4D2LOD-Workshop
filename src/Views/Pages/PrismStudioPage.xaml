@@ -7,36 +7,18 @@
                       FontFamily="{DynamicResource Font.Cjk}" FontSize="{DynamicResource FS.Body}"
                       UseLayoutRounding="True" SnapsToDevicePixels="True">
     <pages:StudioPageBase.Resources>
-        <Style x:Key="Prism.Swatch" TargetType="Border">
-            <Setter Property="Height" Value="6" />
-            <Setter Property="CornerRadius" Value="3" />
-        </Style>
-
-        <Style x:Key="Prism.SandboxButton" TargetType="Button" BasedOn="{StaticResource Btn.Secondary}">
-            <Setter Property="Height" Value="28" />
-            <Setter Property="Padding" Value="9,0" />
-            <Setter Property="Margin" Value="0,0,6,6" />
-            <Style.Triggers>
-                <Trigger Property="Tag" Value="Selected">
-                    <Setter Property="Background" Value="{DynamicResource Brush.SignalSoft}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Signal}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
         <Style x:Key="Prism.Shortcut" TargetType="ContentControl">
-            <Setter Property="Margin" Value="0,0,12,8" />
+            <Setter Property="Margin" Value="0,0,16,8" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="112" />
+                                <ColumnDefinition Width="108" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" Padding="7,3" CornerRadius="5"
-                                    Background="{DynamicResource Brush.GlassSunken}" BorderThickness="1"
-                                    BorderBrush="{DynamicResource Brush.LineStrong}">
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" Padding="8,3" CornerRadius="6"
+                                    Background="{DynamicResource Brush.Sunken}">
                                 <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource FS.Small}"
                                            Foreground="{DynamicResource Brush.Ink}" Text="{TemplateBinding Tag}" />
                             </Border>
@@ -54,222 +36,227 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,14">
-            <TextBlock Style="{StaticResource Studio.PageEyebrow}" Text="PRISM STUDIO" />
-            <TextBlock Style="{StaticResource Studio.PageTitle}" Margin="0,3,0,4" Text="外观与光效" />
-            <TextBlock Style="{StaticResource Studio.PageSub}"
-                       Text="自定义界面明暗主题、黑曜棱镜光学色系与二阶弹簧动效强度，并在下方体验盒里实时感受光影与液态波浪反馈。" />
-            <Border Style="{StaticResource Studio.SubTabHost}" HorizontalAlignment="Left" Margin="0,14,0,0">
+
+        <Grid MaxWidth="960" Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Studio.PageTitle}" Text="外观与偏好" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Style="{StaticResource Studio.SubTabHost}" VerticalAlignment="Center">
                 <Grid x:Name="SubTabTrack" ClipToBounds="True">
                     <Border x:Name="SubTabIndicator" Style="{StaticResource Studio.SubTabIndicator}" />
                     <StackPanel x:Name="SubTabButtons" Orientation="Horizontal">
-                        <Button Style="{StaticResource Studio.SubTabButton}" Content="主题与棱镜光效" />
-                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="4,0,0,0" Content="使用习惯与关于" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Content="外观与动效" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="3,0,0,0" Content="习惯与关于" />
                     </StackPanel>
                 </Grid>
             </Border>
-        </StackPanel>
+        </Grid>
 
         <ScrollViewer x:Name="SubPageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <Grid Margin="0,0,8,0">
+            <Grid MaxWidth="960" Margin="0,0,0,16">
                 <StackPanel x:Name="OpticsPanel">
-                    <Border x:Name="ThemeCard" Style="{StaticResource Studio.SectionCard}" Margin="0" Padding="14,10">
+                    <Border x:Name="ThemeCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="明暗主题" />
-                            <UniformGrid x:Name="ThemeChoices" Columns="3" Margin="-4,10,-4,0">
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnThemeClick"
-                                        AutomationProperties.Name="晴雾浅色">
-                                    <StackPanel>
-                                        <controls:Icon Kind="Sun" Size="21" HorizontalAlignment="Left"
-                                                       IconBrush="{DynamicResource Brush.Signal}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,5,0,0" Text="晴雾浅色" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="明亮通透的日间玻璃质感" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnThemeClick"
-                                        AutomationProperties.Name="黑曜暗色">
-                                    <StackPanel>
-                                        <controls:Icon Kind="Moon" Size="21" HorizontalAlignment="Left"
-                                                       IconBrush="{DynamicResource Brush.Signal}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,5,0,0" Text="黑曜暗色" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="深邃曜石底色，突出棱镜光效" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnThemeClick"
-                                        AutomationProperties.Name="跟随系统">
-                                    <StackPanel>
-                                        <controls:Icon Kind="Monitor" Size="21" HorizontalAlignment="Left"
-                                                       IconBrush="{DynamicResource Brush.Signal}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,5,0,0" Text="跟随系统" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="自动跟随 Windows 系统深浅模式" />
-                                    </StackPanel>
-                                </Button>
-                            </UniformGrid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border x:Name="AccentCard" Style="{StaticResource Studio.SectionCard}" Margin="0,9,0,0" Padding="14,10">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="棱镜光效色系" />
-                            <UniformGrid x:Name="AccentChoices" Columns="5" Margin="-4,10,-4,0">
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnAccentClick"
-                                        AutomationProperties.Name="棱镜幻彩">
-                                    <StackPanel>
-                                        <Border x:Name="ClassicSwatch" Style="{StaticResource Prism.Swatch}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,7,0,0" Text="棱镜幻彩" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="经典四色分光" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnAccentClick"
-                                        AutomationProperties.Name="炽焰暖岩">
-                                    <StackPanel>
-                                        <Border x:Name="EmberSwatch" Style="{StaticResource Prism.Swatch}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,7,0,0" Text="炽焰暖岩" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="熔岩琥珀暖橙" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnAccentClick"
-                                        AutomationProperties.Name="钴蓝电光">
-                                    <StackPanel>
-                                        <Border x:Name="CobaltSwatch" Style="{StaticResource Prism.Swatch}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,7,0,0" Text="钴蓝电光" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="冰川电光清蓝" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnAccentClick"
-                                        AutomationProperties.Name="鸢尾星紫">
-                                    <StackPanel>
-                                        <Border x:Name="IrisSwatch" Style="{StaticResource Prism.Swatch}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,7,0,0" Text="鸢尾星紫" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="星云霓光星紫" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnAccentClick"
-                                        AutomationProperties.Name="琥珀流金">
-                                    <StackPanel>
-                                        <Border x:Name="AmberSwatch" Style="{StaticResource Prism.Swatch}" />
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,7,0,0" Text="琥珀流金" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="暖金日落流光" />
-                                    </StackPanel>
-                                </Button>
-                            </UniformGrid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border x:Name="MotionCard" Style="{StaticResource Studio.SectionCard}" Margin="0,9,0,0" Padding="14,10">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="动效强度" />
-                            <UniformGrid x:Name="MotionChoices" Columns="4" Margin="-4,10,-4,0">
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnMotionClick"
-                                        AutomationProperties.Name="极光满血">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="极光满血" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="全套二阶弹簧、棱镜折射、星芒与水波" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnMotionClick"
-                                        AutomationProperties.Name="标准灵动">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="标准灵动" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="保留顺滑切换、折射边框与核心回弹" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnMotionClick"
-                                        AutomationProperties.Name="轻柔克制">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="轻柔克制" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="仅保留轻量化滑入与焦点反馈" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="4,0" Padding="12,9" Click="OnMotionClick"
-                                        AutomationProperties.Name="关闭动效">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="关闭动效" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Text="全部即时切换，零持续渲染" />
-                                    </StackPanel>
-                                </Button>
-                            </UniformGrid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border x:Name="SandboxCard" Style="{StaticResource Studio.HeroActionCard}" MinHeight="148"
-                            ClipToBounds="True" Margin="0,9,0,0" Padding="0">
-                        <Grid>
-                            <controls:HorizonAura x:Name="SandboxAura" VerticalAlignment="Stretch" CornerRadius="14" Intensity="1.0"
-                                                  Tone="Normal" IsRunning="False" IsHitTestVisible="False" />
-                            <controls:CrystalGlintOverlay x:Name="SandboxGlint" Active="True" IsHitTestVisible="False" />
-                            <controls:PrismRippleLayer x:Name="SandboxRipple" IsHitTestVisible="False" />
-                            <controls:PrismRimOverlay x:Name="SandboxRim" CornerRadius="14" StrokeThickness="1.75"
-                                                      ProximityRadius="240" IsHitTestVisible="False" />
-
-                            <Grid Margin="18,12">
+                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="界面主题" />
+                            <Grid x:Name="ThemeChoices" Margin="0,12,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Studio.PageEyebrow}" Text="LIVE OPTICS SANDBOX" />
-                                    <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,4,0,4" Text="实时棱镜光效体验盒" />
-                                    <TextBlock Style="{StaticResource Studio.PageSub}"
-                                               Text="把鼠标靠近卡片边缘查看四色色散边框，点击任意位置激发光谱波纹，或通过下方按钮试玩唤醒扫光与液态波浪。" />
-                                    <WrapPanel Margin="0,10,0,-6">
-                                        <Button x:Name="IdleAuraButton" Style="{StaticResource Prism.SandboxButton}" Tag="Selected"
-                                                Content="待机柔光" CommandParameter="Normal" Click="OnAuraClick" />
-                                        <Button x:Name="RunningAuraButton" Style="{StaticResource Prism.SandboxButton}"
-                                                Content="运转充能" CommandParameter="Signal" Click="OnAuraClick" />
-                                        <Button x:Name="WarningAuraButton" Style="{StaticResource Prism.SandboxButton}"
-                                                Content="警示脉冲" CommandParameter="Warn" Click="OnAuraClick" />
-                                        <Button Style="{StaticResource Prism.SandboxButton}" Content="触发唤醒扫光" Click="OnWakeClick" />
-                                        <Button Style="{StaticResource Prism.SandboxButton}" Content="模拟注入波浪" Click="OnInjectClick" />
-                                    </WrapPanel>
+
+                                <Button Grid.Column="0" Style="{StaticResource Studio.ChoiceCard}" Padding="12" Click="OnThemeClick"
+                                        AutomationProperties.Name="浅色">
+                                    <StackPanel>
+                                        <Border Height="64" CornerRadius="8" Background="#F5F5F7" BorderBrush="#E4E4E7" BorderThickness="1" ClipToBounds="True">
+                                            <Grid>
+                                                <Grid.RowDefinitions><RowDefinition Height="14" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                                <Border Background="#F5F5F7">
+                                                    <Border Width="44" Height="6" CornerRadius="3" Background="#EFEFF1" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <Grid Grid.Row="1" Margin="6,2,6,6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                    <Border Background="#FFFFFF" CornerRadius="4" />
+                                                    <Border Grid.Column="2" Background="#FFFFFF" CornerRadius="4">
+                                                        <Border Height="6" VerticalAlignment="Bottom" Margin="4" CornerRadius="2" Background="#B84710" />
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+                                            <controls:Icon Kind="Sun" Size="14" IconBrush="{DynamicResource Brush.InkSoft}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="6,0,0,0" Text="浅色" />
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,2,0,0" Text="明亮中性灰阶" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="2" Style="{StaticResource Studio.ChoiceCard}" Padding="12" Click="OnThemeClick"
+                                        AutomationProperties.Name="深色">
+                                    <StackPanel>
+                                        <Border Height="64" CornerRadius="8" Background="#0A0A0B" BorderBrush="#242427" BorderThickness="1" ClipToBounds="True">
+                                            <Grid>
+                                                <Grid.RowDefinitions><RowDefinition Height="14" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                                <Border Background="#0A0A0B">
+                                                    <Border Width="44" Height="6" CornerRadius="3" Background="#1C1C1E" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <Grid Grid.Row="1" Margin="6,2,6,6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                    <Border Background="#141415" CornerRadius="4" />
+                                                    <Border Grid.Column="2" Background="#141415" CornerRadius="4">
+                                                        <Border Height="6" VerticalAlignment="Bottom" Margin="4" CornerRadius="2" Background="#F27238" />
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+                                            <controls:Icon Kind="Moon" Size="14" IconBrush="{DynamicResource Brush.InkSoft}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="6,0,0,0" Text="深色" />
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,2,0,0" Text="低亮度中性暗色" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="4" Style="{StaticResource Studio.ChoiceCard}" Padding="12" Click="OnThemeClick"
+                                        AutomationProperties.Name="跟随系统">
+                                    <StackPanel>
+                                        <Border Height="64" CornerRadius="8" BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1" ClipToBounds="True">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="#F5F5F7">
+                                                    <Border Margin="6,14,0,6" Background="#FFFFFF" CornerRadius="4,0,0,4" />
+                                                </Border>
+                                                <Border Grid.Column="1" Background="#0A0A0B">
+                                                    <Border Margin="0,14,6,6" Background="#141415" CornerRadius="0,4,4,0">
+                                                        <Border Height="6" VerticalAlignment="Bottom" Margin="6,0,6,4" CornerRadius="2" Background="#F27238" />
+                                                    </Border>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+                                            <controls:Icon Kind="Monitor" Size="14" IconBrush="{DynamicResource Brush.InkSoft}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="6,0,0,0" Text="跟随系统" />
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,2,0,0" Text="与 Windows 外观同步" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="MotionCard" Style="{StaticResource Studio.SectionCard}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="动效等级" />
+                            <Grid x:Name="MotionChoices" Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource Studio.ChoiceCard}" Click="OnMotionClick" AutomationProperties.Name="完整动效">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="完整动效" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="页面过渡、指示条滑行与图标反馈" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Style="{StaticResource Studio.ChoiceCard}" Click="OnMotionClick" AutomationProperties.Name="标准动效">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="标准动效" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="保留页面切换与状态过渡" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="4" Style="{StaticResource Studio.ChoiceCard}" Click="OnMotionClick" AutomationProperties.Name="精简动效">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="精简动效" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="仅保留基础淡入与焦点反馈" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="6" Style="{StaticResource Studio.ChoiceCard}" Click="OnMotionClick" AutomationProperties.Name="关闭动效">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="关闭动效" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0" Text="即时切换，无过渡动画" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="TokenCard" Style="{StaticResource Studio.SectionCard}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="配色令牌" />
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <Border Height="24" CornerRadius="6" Background="{DynamicResource Brush.Canvas}" BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1" />
+                                    <TextBlock Text="画布 L0" Style="{StaticResource Text.Micro}" Margin="0,6,0,0" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
-                                    <controls:LiquidVial x:Name="SandboxVial" Width="34" Height="80" HorizontalAlignment="Center"
-                                                         Level="0.62" Tone="Signal" IsActive="False" />
-                                    <Slider x:Name="SandboxLevel" Style="{StaticResource Studio.Slider}"
-                                            Minimum="0" Maximum="1" Value="0.62" SmallChange="0.01"
-                                            LargeChange="0.1" Margin="0,5,0,0" AutomationProperties.Name="体验盒液位" />
-                                    <DockPanel Margin="4,2,4,0">
-                                        <Border x:Name="SandboxSwatch" DockPanel.Dock="Right" Style="{StaticResource Prism.Swatch}"
-                                                Width="58" VerticalAlignment="Center" ToolTip="当前主题的棱镜光谱" />
-                                        <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource FS.Small}"
-                                                   Foreground="{DynamicResource Brush.Ink}" Language="zh-CN"
-                                                   Text="{Binding Value, ElementName=SandboxLevel, StringFormat={}{0:P0}}" />
-                                    </DockPanel>
+                                <StackPanel Grid.Column="2">
+                                    <Border Height="24" CornerRadius="6" Background="{DynamicResource Brush.Panel}" BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1" />
+                                    <TextBlock Text="面板 L1" Style="{StaticResource Text.Micro}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <Border Height="24" CornerRadius="6" Background="{DynamicResource Brush.Sunken}" />
+                                    <TextBlock Text="凹槽 L2" Style="{StaticResource Text.Micro}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <Border Height="24" CornerRadius="6" Background="{DynamicResource Brush.Signal}" />
+                                    <TextBlock Text="主强调" Style="{StaticResource Text.Micro}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="8">
+                                    <Border Height="24" CornerRadius="6" Background="{DynamicResource Brush.Ok}" />
+                                    <TextBlock Text="状态" Style="{StaticResource Text.Micro}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Grid>
-                        </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <StackPanel x:Name="HabitsPanel" Visibility="Collapsed">
                     <Border x:Name="HabitsCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="日常使用习惯" />
-                            <CheckBox x:Name="RestoreTasksToggle" Style="{StaticResource Studio.ToggleSwitch}" Margin="0,7,0,0"
-                                      Content="每次打开自动恢复上次的任务列表" Click="OnRestoreTasksClick" />
-                            <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,3,0,0"
-                                       Text="关闭后每次启动都是干净的空队列，不会删除硬盘上的任何文件。" />
-                            <Border Height="1" Background="{DynamicResource Brush.Line}" Margin="0,10,0,9" />
+                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="启动与会话" />
+                            <CheckBox x:Name="RestoreTasksToggle" Style="{StaticResource Studio.ToggleSwitch}" Margin="0,8,0,0"
+                                      Content="启动时恢复上次任务队列" Click="OnRestoreTasksClick" />
+                            <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0"
+                                       Text="关闭后每次打开为空队列，不删除硬盘上的原文件。" />
+                            <Border Height="1" Background="{DynamicResource Brush.SubtleLine}" Margin="0,12,0,12" />
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Margin="8,0,0,0"
                                         Content="打开配置文件夹" Click="OnOpenSettingsClick" />
                                 <TextBlock Style="{StaticResource Studio.PageSub}" VerticalAlignment="Center"
-                                           Text="界面布局与日志状态自动记忆" />
+                                           Text="窗口尺寸与日志状态自动记忆" />
                             </DockPanel>
                         </StackPanel>
                     </Border>
 
                     <Border x:Name="ShortcutsCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="常用快捷键速查" />
-                            <UniformGrid Columns="2" Margin="0,10,0,-8">
-                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+1~4" Content="在四个工作室页面间切换" />
-                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="F5" Content="开始生成或按当前预览生成" />
+                            <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="快捷键" />
+                            <UniformGrid Columns="2" Margin="0,12,0,-8">
+                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+1~4" Content="切换工作区页面" />
+                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="F5" Content="开始生成或按预览生成" />
                                 <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+O" Content="导入 QC 或模型文件" />
                                 <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+Shift+O" Content="导入工程文件夹" />
-                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+F" Content="搜索任务列表" />
+                                <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+F" Content="搜索任务" />
                                 <ContentControl Style="{StaticResource Prism.Shortcut}" Tag="Ctrl+L" Content="展开或折叠运行日志" />
                             </UniformGrid>
                         </StackPanel>
@@ -278,26 +265,26 @@
                     <Border x:Name="AboutCard" Style="{StaticResource Studio.HeroActionCard}">
                         <StackPanel>
                             <WrapPanel>
-                                <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="远景工坊 · 黑曜棱镜" />
-                                <Border Margin="8,0,0,0" Padding="7,1" CornerRadius="8"
-                                        Background="{DynamicResource Brush.SignalSoft}">
+                                <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="远景工坊" />
+                                <Border Margin="8,0,0,0" Padding="7,1" CornerRadius="6"
+                                        Background="{DynamicResource Brush.Sunken}">
                                     <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="{DynamicResource FS.Small}"
-                                               Foreground="{DynamicResource Brush.Ink}" Text="{x:Static app:AppInfo.DisplayVersion}" />
+                                               Foreground="{DynamicResource Brush.InkSoft}" Text="{x:Static app:AppInfo.DisplayVersion}" />
                                 </Border>
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,6,0,0"
-                                       Text="专为《求生之路 2》模型作者打造的自动多级 LOD 工具，内置 meshoptimizer 减面引擎，安全写回 QC 并提供完整备份还原。" />
-                            <Label Style="{StaticResource Studio.FieldLabel}" Margin="0,11,0,4" Content="配置文件"
+                                       Text="求生之路 2 模型多级 LOD 生成工具，内置 meshoptimizer 减面引擎。" />
+                            <Label Style="{StaticResource Studio.FieldLabel}" Margin="0,12,0,4" Content="配置文件"
                                    Target="{Binding ElementName=SettingsPath}" />
                             <TextBox x:Name="SettingsPath" Style="{StaticResource Input.Mono}" IsReadOnly="True"
                                      Text="{x:Static app:AppInfo.SettingsFile}" />
-                            <Label Style="{StaticResource Studio.FieldLabel}" Margin="0,8,0,4" Content="临时工作目录"
+                            <Label Style="{StaticResource Studio.FieldLabel}" Margin="0,8,0,4" Content="临时目录"
                                    Target="{Binding ElementName=TempPath}" />
                             <TextBox x:Name="TempPath" Style="{StaticResource Input.Mono}" IsReadOnly="True"
                                      Text="{x:Static app:AppInfo.TempRoot}" />
                             <WrapPanel Margin="0,12,0,-6">
-                                <Button Style="{StaticResource Btn.Secondary}" Margin="0,0,8,6" Content="查看全部快捷键" Click="OnHelpClick" />
-                                <Button Style="{StaticResource Btn.Secondary}" Margin="0,0,0,6" Content="打开使用说明" Click="OnManualClick" />
+                                <Button Style="{StaticResource Btn.Secondary}" Margin="0,0,8,6" Content="全部快捷键" Click="OnHelpClick" />
+                                <Button Style="{StaticResource Btn.Secondary}" Margin="0,0,0,6" Content="使用说明" Click="OnManualClick" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>

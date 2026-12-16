@@ -96,6 +96,7 @@ namespace LodStudio.Views
 
         public AppSettings Settings { get { return _settings; } }
         public ShellViewModel Shell { get { return _shell; } }
+        public event EventHandler SettingsApplied;
 
         /// <summary>切到指定页（0 引擎 / 1 常规 / 2 LOD 高级 / 3 外观 / 4 诊断）。</summary>
         public void SelectPage(int page)
@@ -155,6 +156,7 @@ namespace LodStudio.Views
             if (_settings == null) return;
             try { SettingsStore.Save(_settings); } catch { }
             try { if (_shell != null) _shell.OnSettingsChanged(); } catch { }
+            try { SettingsApplied?.Invoke(this, EventArgs.Empty); } catch { }
             FlashSaved(warn);
         }
 
@@ -164,11 +166,11 @@ namespace LodStudio.Views
         {
             NavList.ItemsSource = new List<NavEntry>
             {
-                new NavEntry(IconKind.Gauge, "引擎"),
-                new NavEntry(IconKind.Settings, "常规"),
-                new NavEntry(IconKind.Layers, "LOD 高级"),
-                new NavEntry(IconKind.Sun, "外观"),
-                new NavEntry(IconKind.Shield, "诊断")
+                new NavEntry(IconKind.Gauge, "引擎与编译"),
+                new NavEntry(IconKind.Settings, "常规与备份"),
+                new NavEntry(IconKind.Layers, "减面与策略"),
+                new NavEntry(IconKind.Sun, "外观与动效"),
+                new NavEntry(IconKind.Shield, "环境诊断")
             };
         }
 
@@ -198,14 +200,32 @@ namespace LodStudio.Views
         {
             if (index < 0 || index >= _pages.Count) return;
             bool switching = IsLoaded && index != _lastPageIndex;
-            double offsetY = index >= _lastPageIndex ? 14 : -14;
+            double offsetY = index >= _lastPageIndex ? 6 : -6;
             for (int i = 0; i < _pages.Count; i++)
                 _pages[i].Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
             try { PageScroll.ScrollToTop(); } catch { }
             _pages[index].OnPageShown();
+            UpdateNavIndicator(index, switching);
             if (switching)
-                UiMotion.PlayViewEnter(_pages[index], AnimationsEnabled, 0, offsetY, 220);
+                UiMotion.PlayViewEnter(_pages[index], AnimationsEnabled, 0, offsetY, 110);
             _lastPageIndex = index;
+        }
+
+        private void UpdateNavIndicator(int index, bool animate)
+        {
+            if (NavIndicator == null || index < 0) return;
+            double targetY = index * 44.0 + 14.0;
+            try
+            {
+                var item = NavList.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
+                if (item != null && item.ActualHeight > 0 && NavList.ActualHeight > 0)
+                {
+                    Point p = item.TranslatePoint(new Point(0, (item.ActualHeight - NavIndicator.Height) / 2.0), NavList);
+                    if (!double.IsNaN(p.Y) && !double.IsInfinity(p.Y)) targetY = p.Y;
+                }
+            }
+            catch { }
+            UiMotion.GlideNavIndicator(NavIndicator, targetY, NavIndicator.Height, animate && AnimationsEnabled);
         }
 
         /// <summary>主题变化（含主窗口的菜单/快捷键切换）后，所有页同步一次控件状态与色块数值。</summary>
@@ -225,6 +245,8 @@ namespace LodStudio.Views
 
         private void OnWindowLoaded(object sender, RoutedEventArgs e)
         {
+            UpdateNavIndicator(Math.Max(0, NavList.SelectedIndex), false);
+            UiMotion.PlayViewEnter(RootBorder, AnimationsEnabled, 0, 6, 110);
             // 键盘优先：打开即可用 ↑↓ 切页
             try { NavList.Focus(); } catch { }
         }
@@ -283,7 +305,7 @@ namespace LodStudio.Views
 
         // ─────────────────────────── 「已保存」脉冲 ───────────────────────────
 
-        private bool AnimationsEnabled
+        internal bool AnimationsEnabled
         {
             get { try { return _settings != null && _settings.Animations && SystemParameters.ClientAreaAnimation; } catch { return true; } }
         }
@@ -303,9 +325,9 @@ namespace LodStudio.Views
             {
                 SavedPill.BeginAnimation(OpacityProperty,
                     new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(90)) { FillBehavior = FillBehavior.Stop });
-                var pop = new DoubleAnimation(0.84, 1, TimeSpan.FromMilliseconds(220))
+                var pop = new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(160))
                 {
-                    EasingFunction = new BackEase { Amplitude = 0.35, EasingMode = EasingMode.EaseOut },
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
                     FillBehavior = FillBehavior.Stop
                 };
                 SavedScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);

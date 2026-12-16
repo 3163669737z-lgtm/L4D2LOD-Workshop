@@ -99,6 +99,14 @@ namespace LodStudio.Engine
         /// <summary>计划阶段登记、执行时才创建的包装 QC（QC 路径 → 模型路径）</summary>
         public List<KeyValuePair<string, string>> PendingWrappers = new List<KeyValuePair<string, string>>();
 
+        internal bool RemovesOldBlock(BatchQcPlan qc, BatchRunOptions options) =>
+            !Automatic && options.OutputMode != OutputMode.CollectionOnly && qc.Action == BatchQcAction.Skip &&
+            qc.Info?.HasToolMarker == true;
+
+        internal bool ModifiesQc(BatchRunOptions options) =>
+            options.OutputMode != OutputMode.CollectionOnly &&
+            QcPlans.Any(q => !q.IsStandalone && (q.Action == BatchQcAction.Process || RemovesOldBlock(q, options)));
+
         public int ProcessCount { get { int n = 0; foreach (var q in QcPlans) if (q.Action == BatchQcAction.Process) n++; return n; } }
         public int SkipCount { get { int n = 0; foreach (var q in QcPlans) if (q.Action == BatchQcAction.Skip) n++; return n; } }
         public int ErrorCount { get { int n = 0; foreach (var q in QcPlans) if (q.Action == BatchQcAction.Error) n++; return n; } }
@@ -117,6 +125,7 @@ namespace LodStudio.Engine
         public bool QualityFirst = true;
         public bool AdaptiveTriangleBudget = true;
         public bool AllowVertexUpdates;
+        public bool AntiClipping = true;
         public int ReductionProfile = 1;
         public bool GenerateShadowLod;
         public double ShadowLodRatio = 0.20;
@@ -164,6 +173,13 @@ namespace LodStudio.Engine
         public int RetriedComponents;
         public int RetainedComponents;
         public int ProtectedPrimitives;
+        public int ClippingChecks;
+        public int ClippingConflicts;
+        public int ClippingRetries;
+        public int ClippingFallbacks;
+        public int ClippingAdjustedModels;
+        public int ClippingAdjustedVertices;
+        public int ClippingUncheckedModels;
         public int ReusedLevels;
         public int UnreducedLevels;
         public int PublishedLods;

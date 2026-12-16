@@ -1,0 +1,202 @@
+<Window x:Class="LodStudio.Views.WorkshopWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="远景工坊 · L4D2 自动 LOD" Width="1080" Height="730" MinWidth="840" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#10151C" Foreground="#EAF1F5"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True"
+        AllowDrop="True" DragOver="CheckDrop" Drop="ImportDrop">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Muted" Color="#A7B6C4" />
+        <SolidColorBrush x:Key="Line" Color="#324152" />
+        <SolidColorBrush x:Key="Panel" Color="#181F28" />
+        <SolidColorBrush x:Key="Accent" Color="#A9EB77" />
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#EAF1F5" />
+        </Style>
+        <Style x:Key="GridText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#EAF1F5" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#EAF1F5" />
+            <Setter Property="Background" Value="#222D39" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="5" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.78" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#FFFFFF" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.36" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Item" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="#222D39" /></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="#2A3B4C" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#232D38" />
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Padding" Value="9,9" />
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="#181F28" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#293A4B" /></Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="22,18,22,16">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid>
+            <StackPanel>
+                <TextBlock Text="远景工坊" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="求生之路 2 · 人物模型 LOD" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="导入文件" Click="PickFiles" x:Name="FileButton" Margin="0,0,8,0" />
+                <Button Content="导入文件夹" Click="PickFolder" x:Name="FolderButton" />
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,18,0,14">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="252" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="13">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <DockPanel Margin="1,0,1,10">
+                        <TextBlock x:Name="QueueCount" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock Text="输入队列" FontSize="17" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <ListBox Grid.Row="1" x:Name="Inputs" Background="Transparent" BorderThickness="0"
+                             SelectionChanged="InputSelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel ToolTip="{Binding Path}">
+                                    <TextBlock Text="{Binding Name}" Foreground="#EAF1F5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Type}" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Grid.Row="1" x:Name="DropHint" BorderThickness="1" BorderBrush="{StaticResource Line}" CornerRadius="6" IsHitTestVisible="False">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="拖入工程或模型" FontWeight="SemiBold" TextAlignment="Center" />
+                            <TextBlock Text="QC · GLB · SMD · DMX" Foreground="{StaticResource Muted}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Button Grid.Row="2" x:Name="RemoveButton" Content="移除选中项" Click="RemoveInput" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                    <TextBlock Grid.Row="3" Text="QC 写入前自动备份。直接导入模型只生成模型文件。"
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                </Grid>
+            </Border>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="9" /><RowDefinition Height="158" /></Grid.RowDefinitions>
+                <DockPanel Margin="0,1,0,11">
+                    <TextBlock x:Name="ScanSummary" DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TableTitle" Text="LOD 计划" FontSize="20" FontWeight="SemiBold" />
+                </DockPanel>
+                <Border Grid.Row="1" BorderThickness="1" BorderBrush="{StaticResource Line}" CornerRadius="6" Background="{StaticResource Panel}">
+                    <Grid>
+                        <DataGrid x:Name="Results" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                  CanUserReorderColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  RowHeight="36" SelectionMode="Single" SelectionUnit="FullRow" Background="Transparent" BorderThickness="0"
+                                  HorizontalGridLinesBrush="{StaticResource Line}" SelectionChanged="ResultSelectionChanged" Margin="1"
+                                  AutomationProperties.Name="LOD 计划及结果">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="工程 / 模型" Width="2*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Name}" Foreground="#EAF1F5" ToolTip="{Binding Path}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="原三角面" Binding="{Binding SourceCount}" Width="91" ElementStyle="{StaticResource GridText}" />
+                                <DataGridTextColumn Header="新增 LOD" Binding="{Binding LevelCount}" Width="84" ElementStyle="{StaticResource GridText}" />
+                                <DataGridTemplateColumn Header="状态" Width="100" SortMemberPath="State">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding State}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource GridText}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding State}" Value="已写入 QC"><Setter Property="Foreground" Value="{StaticResource Accent}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="已生成"><Setter Property="Foreground" Value="{StaticResource Accent}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="错误"><Setter Property="Foreground" Value="#FFBAAA" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="已跳过"><Setter Property="Foreground" Value="{StaticResource Muted}" /></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock x:Name="TableHint" Text="导入后点击「扫描预览」查看自动计划。"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False" />
+                    </Grid>
+                </Border>
+                <Border Grid.Row="3" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Background="{StaticResource Panel}" Padding="12,8">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,5">
+                            <Button DockPanel.Dock="Right" x:Name="LogButton" Content="运行日志" Click="OpenLog" MinHeight="28" Padding="9,3" />
+                            <TextBlock Text="所选项目详情" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBox Grid.Row="1" x:Name="Details" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Muted}"
+                                 IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="0"
+                                 AutomationProperties.Name="所选项目详情" Text="选择计划或结果中的一项以查看各级信息。" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions><RowDefinition Height="5" /><RowDefinition Height="46" /></Grid.RowDefinitions>
+            <ProgressBar x:Name="ProgressBar" Height="4" VerticalAlignment="Top" Minimum="0" Maximum="100"
+                         BorderThickness="0" Background="#283544" Foreground="{StaticResource Accent}" />
+            <DockPanel Grid.Row="1" Margin="0,8,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="ReportButton" Content="打开报告" Click="OpenReport" Margin="0,0,8,0" />
+                    <Button x:Name="ScanButton" Content="扫描预览" Click="Scan" Margin="0,0,8,0" />
+                    <Button x:Name="RunButton" Content="开始生成" Click="Generate" Margin="0,0,8,0" Foreground="#132014"
+                            Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" FontWeight="SemiBold" />
+                    <Button x:Name="StopButton" Content="停止" Click="Stop" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock x:Name="Status" Text="等待导入" VerticalAlignment="Center" Foreground="{StaticResource Muted}"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,10,0" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

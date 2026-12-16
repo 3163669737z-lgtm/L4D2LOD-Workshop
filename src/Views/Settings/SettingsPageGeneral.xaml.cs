@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using LodStudio.Controls;
 using LodStudio.Engine;
+using LodStudio.Services;
 
 namespace LodStudio.Views.Settings
 {
@@ -42,6 +43,8 @@ namespace LodStudio.Views.Settings
             TxtBackupDir.LostFocus += delegate { CommitBackupDir(); };
             TxtBackupDir.KeyDown += OnDirKeyDown;
             BtnBrowseBackupDir.Click += OnBrowseBackupDir;
+            BtnRestoreBackups.Click += OnRestoreBackupsClick;
+            BtnCleanOrphans.Click += OnCleanOrphansClick;
         }
 
         public override void SyncFromSettings()
@@ -88,7 +91,7 @@ namespace LodStudio.Views.Settings
         {
             if (Syncing || Settings == null) return;
             Settings.ReportLocation = Math.Max(0, Math.Min(2, CmbReport.SelectedIndex));
-            PanelReportCustom.Visibility = Settings.ReportLocation == 2 ? Visibility.Visible : Visibility.Collapsed;
+            UiMotion.AnimateParentChildReveal(PanelReportCustom, Settings.ReportLocation == 2, Win.AnimationsEnabled);
             Apply(false);
         }
 
@@ -152,24 +155,25 @@ namespace LodStudio.Views.Settings
             catch (Exception ex) { Win.Shell.Toast("选择目录失败", ex.Message, ToastTone.Err); }
         }
 
-        /// <summary>备份开关 / 位置 / 自定义行的联动状态（关闭时下拉与自定义行变灰、说明改成警告）。</summary>
+        /// <summary>备份开关 / 位置 / 自定义行的联动状态（关闭时隐藏并禁用子项，说明切为警告色）。</summary>
         private void UpdateBackupUi()
         {
             bool on = ChkBackup.IsChecked == true;
+            bool animate = !Syncing && IsLoaded && Win != null && Win.AnimationsEnabled;
+            PanelBackupSub.IsEnabled = on;
             CmbBackup.IsEnabled = on;
-            FrameBackupCombo.Opacity = on ? 1.0 : 0.42;
             PanelBackupCustom.IsEnabled = on;
-            PanelBackupCustom.Opacity = on ? 1.0 : 0.55;
-            PanelBackupCustom.Visibility = Settings.BackupLocation == 2 ? Visibility.Visible : Visibility.Collapsed;
+            UiMotion.AnimateParentChildReveal(PanelBackupSub, on, animate);
+            UiMotion.AnimateParentChildReveal(PanelBackupCustom, on && Settings.BackupLocation == 2, animate);
 
             if (!on)
             {
-                TxtBackupNote.Text = "已关闭备份：改完无法一键还原。";
+                TxtBackupNote.Text = "已关闭备份：修改后无法一键还原。";
                 TxtBackupNote.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Warn");
             }
             else
             {
-                TxtBackupNote.Text = "当前：备份到 " + DescribeBackupLocation() + "。";
+                TxtBackupNote.Text = "当前备份位置：" + DescribeBackupLocation() + "。";
                 TxtBackupNote.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkFaint");
             }
         }
@@ -182,6 +186,18 @@ namespace LodStudio.Views.Settings
                 case 2: return string.IsNullOrEmpty(Settings.BackupCustomDir) ? "自定义目录（尚未指定，会回退到 QC 旁边）" : Settings.BackupCustomDir;
                 default: return "QC 旁边";
             }
+        }
+
+        private async void OnRestoreBackupsClick(object sender, RoutedEventArgs e)
+        {
+            if (Win?.Shell == null) return;
+            await Win.Shell.RestoreQcBackupsAsync();
+        }
+
+        private async void OnCleanOrphansClick(object sender, RoutedEventArgs e)
+        {
+            if (Win?.Shell == null) return;
+            await Win.Shell.CleanOrphanLodFilesAsync();
         }
 
         // ─────────────────────────── 小工具 ───────────────────────────

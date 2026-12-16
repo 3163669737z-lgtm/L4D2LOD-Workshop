@@ -397,6 +397,55 @@ Check 'SMD 工程：SMD→GLB→减面→SMD，权重骨骼保留' {
     Assert-Contains $qc 'replacemodel "char_src.smd"' 'replacemodel 源名逐字'
 }
 
+Check '装配防穿模：双层圆柱保持间隙，固定内层，外层仍减面' {
+    $work = Copy-Project $P.layered 'layered'
+    $out = New-RunDir 'layered'
+    $r = Invoke-Tool 'layered' @('--batch', $work, '--out', $out, '--mode', '0',
+        '--levels', '3', '--dist', '15,30,60', '--ratio', '70,45,25', '--profile', '2',
+        '--min-triangles', '0', '--density-budget', '--keep-models', 'inner.smd')
+    Assert ($r.Code -eq 0) ("双层圆柱批处理失败：" + $r.Log)
+    $bj = Read-Json (Join-Path $out 'batch.json')
+    Assert ($bj.stats.clippingChecks -gt 0) '未执行装配级校验'
+    $qc = Get-Content -Raw -Encoding UTF8 (Join-Path $work 'main.qc')
+    Assert-NotContains $qc 'replacemodel "inner.smd"' '固定内层'
+    $outputs = @(Get-ChildItem -LiteralPath $work -Filter 'outer_lod*.smd')
+    Assert ($outputs.Count -gt 0) '外层未减面'
+    $originalLineCount = @(Get-Content -LiteralPath (Join-Path $work 'outer.smd')).Count
+    foreach ($mesh in $outputs) {
+        $lines = @(Get-Content -LiteralPath $mesh.FullName)
+        Assert ($lines.Count -lt $originalLineCount * 0.85) '外层应有明确的减面收益'
+        $first = [array]::IndexOf($lines, 'triangles') + 1
+        for ($i = $first; $i + 3 -lt $lines.Count -and $lines[$i] -ne 'end'; $i += 4) {
+            $xy = @(
+                for ($j = 1; $j -le 3; $j++) {
+                    $v = $lines[$i + $j].Trim() -split '\s+'
+                    ,@([double]::Parse($v[1], [cultureinfo]::InvariantCulture), [double]::Parse($v[2], [cultureinfo]::InvariantCulture))
+                }
+            )
+            # The original radius-20 polygon fits inside this circle. Chords outside it cannot cross it.
+            for ($j = 0; $j -lt 3; $j++) {
+                $a = $xy[$j]
+                $b = $xy[($j + 1) % 3]
+                $dx = $b[0] - $a[0]
+                $dy = $b[1] - $a[1]
+                $len2 = $dx * $dx + $dy * $dy
+                $edgeFraction = if ($len2 -eq 0) { 0 } else { [math]::Max(0, [math]::Min(1, -($a[0]*$dx + $a[1]*$dy)/$len2)) }
+                $x = $a[0] + $edgeFraction*$dx
+                $y = $a[1] + $edgeFraction*$dy
+                if ($x*$x + $y*$y -lt 399.999) { throw ($mesh.Name + ' 的外层割弦落入固定内层半径') }
+            }
+        }
+    }
+    $control = Copy-Project $P.layered 'layered_disabled'
+    $controlOut = New-RunDir 'layered_disabled'
+    $r = Invoke-Tool 'layered_disabled' @('--batch', $control, '--out', $controlOut, '--mode', '0',
+        '--levels', '3', '--dist', '15,30,60', '--ratio', '70,45,25', '--profile', '2',
+        '--density-budget', '--keep-models', 'inner.smd', '--no-anti-clip')
+    Assert ($r.Code -eq 0) ("关闭校验的对照运行失败：" + $r.Log)
+    $controlJson = Read-Json (Join-Path $controlOut 'batch.json')
+    Assert ($controlJson.stats.clippingChecks -eq 0) 'CLI 关闭开关未生效'
+}
+
 Check '中文/空格/长路径工程' {
     $work = Copy-Project $P.paths 'paths'
     $out = New-RunDir 'paths'

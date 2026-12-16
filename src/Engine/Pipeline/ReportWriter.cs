@@ -123,6 +123,12 @@ namespace LodStudio.Engine
             sb.AppendLine("| 简化任务 | " + N(stats.JobCount) + " 个（检查完成 " + N(stats.JobOk) + " / 失败 " + N(stats.JobFail) + "） |");
             sb.AppendLine("| 实际新网格 | 发布 " + N(stats.PublishedLods) + " 个，直接沿用已减网格 " +
                           N(stats.ReusedLevels) + " 档，沿用源网格 " + N(stats.UnreducedLevels) + " 档 |");
+            if (stats.ClippingChecks > 0 || stats.ClippingUncheckedModels > 0 || stats.ClippingFallbacks > 0 || stats.ClippingAdjustedModels > 0)
+                sb.AppendLine("| 装配防穿模校验 | 局部微调 " + N(stats.ClippingAdjustedModels) + " 网格（" +
+                              N(stats.ClippingAdjustedVertices) + " 顶点），配对校验 " + N(stats.ClippingChecks) +
+                              " 次，大面积冲突 " + N(stats.ClippingConflicts) + " 次，重算 " + N(stats.ClippingRetries) +
+                              " 个候选，回退 " + N(stats.ClippingFallbacks) + " 档，无法读取基线 " +
+                              N(stats.ClippingUncheckedModels) + " 个引用 |");
             if (stats.ShadowLodsPublished > 0)
             {
                 string fallback = stats.ShadowLodReusedQcs > 0

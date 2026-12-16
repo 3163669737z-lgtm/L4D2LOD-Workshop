@@ -31,6 +31,11 @@ namespace LodStudio.Engine
             {
                 RunCore(plan, options, recorder, cancel, outcome, sw, temporaryModels);
             }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                outcome.Cancelled = true;
+                recorder.Log(LogLevel.Warn, "已停止装配校验，未发布本轮候选。");
+            }
             catch (Exception ex)
             {
                 recorder.Log(LogLevel.Error, "运行发生未预期异常：" + ex.GetType().Name + ": " + ex.Message);
@@ -149,6 +154,20 @@ namespace LodStudio.Engine
             }
             workModels = workModels.Where(m => m.ReadError == null).ToList();
 
+            AssemblyClippingGuard clipping = null;
+            var clearancePaths = new Dictionary<PlannedModel, string>();
+            if (options.AntiClipping && workModels.Any(m => m.Jobs.Count > 0))
+            {
+                obs.Stage(BatchStage.Reducing, "── 分析装配间隙 ──");
+                clipping = new AssemblyClippingGuard(plan, options, stats, proxySources, obs, cancel);
+                foreach (var pm in workModels.Where(m => m.Jobs.Count > 0))
+                {
+                    string path = Path.Combine(stageDir, runKey + "_" + clearancePaths.Count + ".lodc");
+                    temporaryModels.Add(path);
+                    if (clipping.WriteConstraints(pm, path)) clearancePaths.Add(pm, path);
+                }
+            }
+
             foreach (var pm in workModels)
             {
                 void QueueJob(ReductionJob planned)
@@ -165,6 +184,7 @@ namespace LodStudio.Engine
                         Distance = planned.Distance,
                         ShadowMode = planned.ShadowMode,
                         RequireFixedVertices = pm.DmxSource != null,
+                        ClearancePath = !planned.ShadowMode && clearancePaths.TryGetValue(pm, out var clearance) ? clearance : null,
                         Weight = planned.Weight
                     });
                     jobOwners.Add(pm);
@@ -177,6 +197,7 @@ namespace LodStudio.Engine
             stats.UniqueModelCount = plan.Models.Count;
 
             List<ReductionResult> results = new List<ReductionResult>();
+            var withheld = new HashSet<int>();
             if (jobs.Count > 0)
             {
                 obs.Stage(BatchStage.Reducing, "── 简化（内置 meshoptimizer）──");
@@ -193,6 +214,48 @@ namespace LodStudio.Engine
                 var reduceWatch = Stopwatch.StartNew();
                 results = GltfpackRunner.RunAll(jobs, reduceOptions, cancel,
                     (done, total) => obs.Progress(done, total, reduceWatch.Elapsed));
+                if (clipping != null && !cancel.IsCancellationRequested)
+                {
+                    obs.Stage(BatchStage.Reducing, "── 校验各档装配网格 ──");
+                    var locked = new Dictionary<int, HashSet<System.Numerics.Vector3>>();
+                    withheld = clipping.Audit(jobs, jobOwners, results, fixes =>
+                    {
+                        var indices = fixes.Keys.OrderBy(i => i).ToArray();
+                        var retries = new List<ReductionJob>();
+                        foreach (int i in indices)
+                        {
+                            if (!locked.TryGetValue(i, out var points))
+                                locked.Add(i, points = new HashSet<System.Numerics.Vector3>());
+                            points.UnionWith(fixes[i]);
+                            var job = jobs[i];
+                            string suffix = "_repair_" + Guid.NewGuid().ToString("N");
+                            string constraint = Path.Combine(stageDir, runKey + suffix + ".lodc");
+                            string candidate = Path.Combine(stageDir, runKey + suffix + ".glb");
+                            temporaryModels.Add(constraint);
+                            temporaryModels.Add(candidate);
+                            clipping.WriteConstraints(jobOwners[i], constraint, points);
+                            retries.Add(new ReductionJob
+                            {
+                                Source = job.Source, Destination = candidate, DisplayDestination = job.DisplayDestination,
+                                Level = job.Level, Ratio = job.Ratio, Distance = job.Distance, Weight = job.Weight,
+                                RequireFixedVertices = job.RequireFixedVertices, ClearancePath = constraint
+                            });
+                        }
+                        stats.ClippingRetries += retries.Count;
+                        var repaired = GltfpackRunner.RunAll(retries, reduceOptions, cancel, null);
+                        cancel.ThrowIfCancellationRequested();
+                        for (int k = 0; k < indices.Length; ++k)
+                        {
+                            int i = indices[k];
+                            jobs[i] = retries[k];
+                            results[i] = repaired[k];
+                        }
+                    });
+                    obs.Log(LogLevel.Info, "装配防穿模：局部贴合微调 " + stats.ClippingAdjustedModels + " 个网格（" +
+                        stats.ClippingAdjustedVertices + " 个顶点），配对校验 " + stats.ClippingChecks +
+                        " 次，发现大面积冲突 " + stats.ClippingConflicts + " 次，重算 " + stats.ClippingRetries +
+                        " 个候选，回退 " + stats.ClippingFallbacks + " 档");
+                }
                 reduceWatch.Stop();
                 if (cancel.IsCancellationRequested)
                 {
@@ -209,6 +272,7 @@ namespace LodStudio.Engine
             var candidates = new Dictionary<(string Source, int Level), (string Path, int Triangles, int MaxDeviationPpm)>();
             var shadowPublished = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var usedCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var publicationFailures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var newCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var triangleChangeByLevel = new long[plan.Plan.Count];
             int jobFail = 0;
@@ -266,7 +330,7 @@ namespace LodStudio.Engine
                     bool hasPrevious = !job.ShadowMode && previous.Path != null;
                     int inheritedTriangles = hasPrevious ? previous.Triangles :
                         job.ShadowMode ? r.BeforeTriangles : pm.Triangles;
-                    int triangles = r.AfterTriangles;
+                    int triangles = withheld.Contains(i) ? inheritedTriangles : r.AfterTriangles;
                     SmdModel converted = null;
                     if (pm.IsSmd && triangles < inheritedTriangles)
                     {
@@ -335,6 +399,8 @@ namespace LodStudio.Engine
                 catch (Exception ex)
                 {
                     jobFail++;
+                    if (clipping != null && !job.ShadowMode)
+                        foreach (string qc in pm.RootQcs) publicationFailures.Add(FileUtil.Normalize(qc));
                     LogJobFailure("写入失败：" + ex.Message);
                 }
             }
@@ -407,6 +473,7 @@ namespace LodStudio.Engine
             {
                 if (cancel.IsCancellationRequested) { outcome.Cancelled = true; break; }
                 var qo = qcOutcomes[FileUtil.Normalize(qp.QcPath)];
+                if (publicationFailures.Contains(FileUtil.Normalize(qp.QcPath))) continue;
                 if (qp.Action == BatchQcAction.Error) { qo.Errors.Add(qp.Reason ?? "计划错误"); continue; }
                 if (qp.Action == BatchQcAction.Skip)
                 {
@@ -456,6 +523,11 @@ namespace LodStudio.Engine
                 try
                 {
                     DateTime lastWrite = File.GetLastWriteTimeUtc(qp.QcPath);
+                    if (lastWrite > plan.BuiltAt.ToUniversalTime().AddSeconds(1) && clipping != null)
+                    {
+                        qo.Errors.Add("QC 在装配校验期间发生变化，请重新规划后运行");
+                        continue;
+                    }
                     if (!plan.Automatic && lastWrite > plan.BuiltAt.ToUniversalTime().AddSeconds(1))
                     {
                         var fresh = QcParser.Parse(qp.QcPath);

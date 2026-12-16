@@ -3,36 +3,41 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!--
-        字号阶梯：一个角色一个号。控件里禁止随手写 FontSize，一律引用这里的资源或 Text.* 样式。
-        WPF FontSize 单位是 DIP（1/96 英寸），12.5 DIP ≈ 9.4pt。
+        Crisp Modern Sans-Serif Typography System (High-DPI DirectWrite Ideal ClearType)
+        Latin/Digits: Segoe UI Variable Text/Display -> Segoe UI
+        CJK:          Noto Sans SC -> Microsoft YaHei UI
+        Mono:         Cascadia Mono -> Consolas -> Noto Sans SC
     -->
-    <FontFamily x:Key="Font.Cjk">Noto Sans SC, Microsoft YaHei UI</FontFamily>
-    <FontFamily x:Key="Font.Latin">Bahnschrift</FontFamily>
-    <FontFamily x:Key="Font.Mono">Cascadia Code, Cascadia Mono, Consolas</FontFamily>
-    <FontFamily x:Key="Font.ArtDisplay">Source Han Serif SC, Noto Serif SC, KaiTi, FangSong, Microsoft YaHei UI</FontFamily>
-    <FontFamily x:Key="Font.ArtLatin">Palatino Linotype, Georgia, Cambria, Constantia</FontFamily>
-    <FontFamily x:Key="Font.Script">Gabriola, Segoe Script, Georgia</FontFamily>
-    <FontFamily x:Key="Font.Numeric">Bahnschrift, Segoe UI Variable Display, Consolas</FontFamily>
+    <FontFamily x:Key="Font.Cjk">Segoe UI Variable Text, Segoe UI, Noto Sans SC, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="Font.Latin">Segoe UI Variable Text, Segoe UI, Noto Sans SC, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, Segoe UI, Noto Sans SC, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="Font.ArtDisplay">Segoe UI Variable Display, Segoe UI, Noto Sans SC, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="Font.ArtLatin">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Script">Segoe UI Variable Text, Segoe UI, Noto Sans SC, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="Font.Numeric">Segoe UI Variable Display, Segoe UI, Consolas</FontFamily>
 
-    <sys:Double x:Key="FS.Brand">15.5</sys:Double>
-    <sys:Double x:Key="FS.BrandLatin">9</sys:Double>
-    <sys:Double x:Key="FS.PageTitle">15</sys:Double>
-    <sys:Double x:Key="FS.Section">13</sys:Double>
-    <sys:Double x:Key="FS.Body">12.5</sys:Double>
-    <sys:Double x:Key="FS.Small">11.5</sys:Double>
-    <sys:Double x:Key="FS.Micro">10.5</sys:Double>
-    <sys:Double x:Key="FS.Numeric">12.5</sys:Double>
+    <!-- Disciplined Typographic Size Scale (distinct visual hierarchy per level) -->
+    <sys:Double x:Key="FS.Brand">15</sys:Double>
+    <sys:Double x:Key="FS.BrandLatin">10</sys:Double>
+    <sys:Double x:Key="FS.PageTitle">18</sys:Double>
+    <sys:Double x:Key="FS.Section">15</sys:Double>
+    <sys:Double x:Key="FS.SubSection">14</sys:Double>
+    <sys:Double x:Key="FS.Body">13</sys:Double>
+    <sys:Double x:Key="FS.Small">12</sys:Double>
+    <sys:Double x:Key="FS.Micro">11</sys:Double>
+    <sys:Double x:Key="FS.Numeric">13</sys:Double>
     <sys:Double x:Key="FS.NumericLg">15</sys:Double>
-    <sys:Double x:Key="FS.Readout">26</sys:Double>
-    <sys:Double x:Key="FS.Mono">11.5</sys:Double>
+    <sys:Double x:Key="FS.Readout">24</sys:Double>
+    <sys:Double x:Key="FS.Mono">12</sys:Double>
 
-    <!-- 通用文字样式 -->
     <Style x:Key="Text.Base" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
         <Setter Property="FontSize" Value="{StaticResource FS.Body}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
@@ -41,11 +46,17 @@
     <Style x:Key="Text.Small" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontSize" Value="{StaticResource FS.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkSoft}" />
+        <Setter Property="LineHeight" Value="19" />
     </Style>
 
     <Style x:Key="Text.Micro" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontSize" Value="{StaticResource FS.Micro}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
+    </Style>
+
+    <Style x:Key="Text.SubSection" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontSize" Value="{StaticResource FS.SubSection}" />
+        <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <Style x:Key="Text.Section" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
@@ -54,63 +65,69 @@
     </Style>
 
     <Style x:Key="Text.PageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource Font.ArtDisplay}" />
         <Setter Property="FontSize" Value="{StaticResource FS.PageTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="Text.ArtBrand" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.ArtDisplay}" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="{StaticResource FS.Brand}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
     </Style>
 
-    <Style x:Key="Text.ArtPageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.ArtBrand}">
-        <Setter Property="FontSize" Value="15.5" />
+    <Style x:Key="Text.ArtPageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource Font.ArtDisplay}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.Section}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style x:Key="Text.ArtHero" TargetType="TextBlock" BasedOn="{StaticResource Text.ArtBrand}">
-        <Setter Property="FontSize" Value="20" />
+    <Style x:Key="Text.ArtHero" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource Font.ArtDisplay}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="Text.ArtLatinTag" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.ArtLatin}" />
-        <Setter Property="FontSize" Value="9.5" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
     </Style>
 
     <Style x:Key="Text.ArtScript" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Script}" />
-        <Setter Property="FontSize" Value="16" />
-        <Setter Property="FontStyle" Value="Italic" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Signal}" />
     </Style>
 
-    <!-- 拉丁小标（面板头的英文对译）：字距 +0.6，全大写由文本内容决定 -->
     <Style x:Key="Text.LatinLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Latin}" />
         <Setter Property="FontSize" Value="{StaticResource FS.Micro}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
-        <Setter Property="TextBlock.LineHeight" Value="14" />
+        <Setter Property="TextBlock.LineHeight" Value="16" />
     </Style>
 
-    <!-- 数字读值：Bahnschrift（Windows 10/11 自带） -->
     <Style x:Key="Text.Numeric" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Numeric}" />
         <Setter Property="FontSize" Value="{StaticResource FS.Numeric}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <Style x:Key="Text.Readout" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Numeric}" />
         <Setter Property="FontSize" Value="{StaticResource FS.Readout}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <Style x:Key="Text.Mono" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
         <Setter Property="FontSize" Value="{StaticResource FS.Mono}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
 </ResourceDictionary>

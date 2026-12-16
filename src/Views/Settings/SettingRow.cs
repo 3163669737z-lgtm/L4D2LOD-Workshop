@@ -20,6 +20,10 @@ namespace LodStudio.Views.Settings
         public static readonly DependencyProperty HintToneProperty = DependencyProperty.Register(
             "HintTone", typeof(string), typeof(SettingRow), new PropertyMetadata("Normal"));
 
+        /// <summary>是否为联动框内的次级子行（字阶降为 13px Normal 以区分主/子层级）。</summary>
+        public static readonly DependencyProperty IsSubRowProperty = DependencyProperty.Register(
+            "IsSubRow", typeof(bool), typeof(SettingRow), new PropertyMetadata(false));
+
         public string Title
         {
             get { return (string)GetValue(TitleProperty); }
@@ -36,6 +40,12 @@ namespace LodStudio.Views.Settings
         {
             get { return (string)GetValue(HintToneProperty); }
             set { SetValue(HintToneProperty, value); }
+        }
+
+        public bool IsSubRow
+        {
+            get { return (bool)GetValue(IsSubRowProperty); }
+            set { SetValue(IsSubRowProperty, value); }
         }
 
         public SettingRow()

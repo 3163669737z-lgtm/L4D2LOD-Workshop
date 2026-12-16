@@ -12,7 +12,7 @@ namespace LodStudio.Views.Settings
     public partial class SettingsPageEngine : SettingsPageBase
     {
         private const string CompilerFilter =
-            "nekomdl (nekomdl.exe)|nekomdl.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*";
+            "模型编译器 (nekomdl.exe;studiomdl.exe)|nekomdl.exe;studiomdl.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*";
 
         public SettingsPageEngine()
         {
@@ -33,7 +33,7 @@ namespace LodStudio.Views.Settings
             {
                 string compiler = Settings.NekomdlPath ?? "";
                 TxtCompilerPath.Text = compiler;
-                TxtCompilerPath.ToolTip = string.IsNullOrEmpty(compiler) ? "还没有指定 nekomdl.exe（可选）" : compiler;
+                TxtCompilerPath.ToolTip = string.IsNullOrEmpty(compiler) ? "尚未指定编译器路径（可选）" : compiler;
 
                 RefreshCompilerStatus();
             }
@@ -46,7 +46,7 @@ namespace LodStudio.Views.Settings
         {
             try
             {
-                string picked = await Win.Shell.PickFile("选择 nekomdl.exe", CompilerFilter, InitialDir(Settings.NekomdlPath));
+                string picked = await Win.Shell.PickFile("选择模型编译器", CompilerFilter, InitialDir(Settings.NekomdlPath));
                 if (string.IsNullOrEmpty(picked)) return;
                 Settings.NekomdlPath = FileUtil.Normalize(picked);
                 Apply(false);
@@ -68,7 +68,7 @@ namespace LodStudio.Views.Settings
                 if (string.IsNullOrEmpty(found) || !File.Exists(found))
                 {
                     RefreshCompilerStatus();
-                    Win.Shell.Toast("没有自动找到 nekomdl.exe", "它通常在 studiomdl 旁边；可点「浏览…」手动指定", ToastTone.Warn);
+                    Win.Shell.Toast("未自动找到模型编译器", "可点击「浏览…」手动指定编译器路径", ToastTone.Warn);
                     return;
                 }
                 Settings.NekomdlPath = found;
@@ -79,7 +79,7 @@ namespace LodStudio.Views.Settings
             catch (NotImplementedException)
             {
                 RefreshCompilerStatus();
-                Win.Shell.Toast("编译器查找尚未接入", "该模块正在并行开发；可先点「浏览…」手动指定 nekomdl.exe", ToastTone.Info);
+                Win.Shell.Toast("编译器查找尚未接入", "可先点「浏览…」手动指定编译器路径", ToastTone.Info);
             }
             catch (Exception ex)
             {

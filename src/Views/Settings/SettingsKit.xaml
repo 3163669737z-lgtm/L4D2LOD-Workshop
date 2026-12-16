@@ -4,50 +4,65 @@
                     xmlns:settings="clr-namespace:LodStudio.Views.Settings">
 
     <!-- ════════════════════════════════════════════════════════════════════
-         设置窗口专用样式（现代化毛玻璃卡片 / 弹性滑动开关 / 胶囊侧边导航）
+         扁平化分组设置组件库（清晰主次层级 / 独立分组卡片 / 统一字距与对齐）
          ════════════════════════════════════════════════════════════════════ -->
 
+    <!-- 页顶主标题（18px SemiBold，清晰统领整页） -->
     <Style x:Key="Set.PageTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.ArtDisplay}" />
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.ArtDisplay}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.PageTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <Style x:Key="Set.PageSub" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.Cjk}" />
-        <Setter Property="FontSize" Value="{DynamicResource FS.Small}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.InkSoft}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.Small}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="LineHeight" Value="18" />
+        <Setter Property="LineHeight" Value="20" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
     </Style>
 
+    <!-- 分组小标题（克制眉标，不加粗，避免视觉拥挤） -->
     <Style x:Key="Set.GroupTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.Cjk}" />
-        <Setter Property="FontSize" Value="{DynamicResource FS.Section}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.Small}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
     </Style>
 
+    <!-- 主设置项标签（14px Medium，适度提重不粘连笔画） -->
     <Style x:Key="Set.Label" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.Cjk}" />
-        <Setter Property="FontSize" Value="{DynamicResource FS.Body}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.SubSection}" />
+        <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
+    <!-- 次级辅助说明（12px，行高 20px，与主标签留出呼吸感） -->
     <Style x:Key="Set.Hint" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.Cjk}" />
-        <Setter Property="FontSize" Value="{DynamicResource FS.Small}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Cjk}" />
+        <Setter Property="FontSize" Value="{StaticResource FS.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkFaint}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="LineHeight" Value="17" />
+        <Setter Property="LineHeight" Value="20" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
     </Style>
 
     <Style x:Key="Set.Mono" TargetType="TextBlock">
@@ -56,33 +71,72 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkSoft}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
     </Style>
 
-    <!-- 小标签：胶囊玻璃态 -->
-    <Style x:Key="Set.Tag" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Brush.SignalSoft}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Signal}" />
-        <Setter Property="BorderThickness" Value="0.6" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="7,1.5,7,2" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <!-- 玻璃信息卡片 -->
-    <Style x:Key="Set.Card" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.PrismBorder}" />
+    <!-- 扁平独立分组卡片（各设置分组之间留出呼吸间隙） -->
+    <Style x:Key="Set.GroupCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.GlassCard}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.CardBorder}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="16,14,16,14" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
-    <!-- 色块（主题示意用）：柔和圆角色卡 -->
+    <!-- 主选项 + 子选项共框容器（一眼表达联动归属关系） -->
+    <Style x:Key="Set.LinkedBox" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <!-- 次级嵌套子块 -->
+    <Style x:Key="Set.SubCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <!-- 仅用于卡片顶部标题栏下方的非封闭细线 -->
+    <Style x:Key="Set.ItemDivider" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0,8,0,14" />
+        <Setter Property="Background" Value="{DynamicResource Brush.DividerFade}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <!-- 小标签：扁平轻量胶囊 -->
+    <Style x:Key="Set.Tag" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,1.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 主题预览内凹卡片 -->
+    <Style x:Key="Set.Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <!-- 色块（主题示意用：极弱收边以便清晰辨识浅色画布/面板色块） -->
     <Style x:Key="Set.Swatch" TargetType="Border">
         <Setter Property="Height" Value="24" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.GlassBorder}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.CardBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -91,7 +145,7 @@
     <Style x:Key="Set.FocusFrame" TargetType="Border">
         <Setter Property="BorderThickness" Value="1.5" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Margin" Value="-2" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Style.Triggers>
@@ -103,7 +157,7 @@
 
     <!-- 设置行 -->
     <Style TargetType="{x:Type settings:SettingRow}">
-        <Setter Property="MinHeight" Value="46" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Focusable" Value="False" />
@@ -115,10 +169,10 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,20,4">
-                            <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource Set.Label}" />
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,24,4">
+                            <TextBlock x:Name="RowTitle" Text="{TemplateBinding Title}" Style="{StaticResource Set.Label}" />
                             <TextBlock x:Name="Hint" Text="{TemplateBinding Hint}" Tag="{TemplateBinding HintTone}"
-                                       Margin="0,2,0,0">
+                                       Margin="0,4,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Set.Hint}">
                                         <Style.Triggers>
@@ -141,12 +195,19 @@
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           SnapsToDevicePixels="True" />
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSubRow" Value="True">
+                            <Setter TargetName="RowTitle" Property="FontSize" Value="{StaticResource FS.Body}" />
+                            <Setter TargetName="RowTitle" Property="FontWeight" Value="Normal" />
+                            <Setter TargetName="RowTitle" Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- 现代胶囊滑动开关 -->
+    <!-- 扁平胶囊滑动开关（无外框，纯净切换） -->
     <Style x:Key="Set.Toggle" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -160,7 +221,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="RowBg" Background="Transparent" CornerRadius="10" Padding="8,6,8,6" Margin="-8,0,-8,0">
+                    <Border x:Name="RowBg" Background="Transparent" CornerRadius="10" Padding="8,6" Margin="-8,0">
                         <Grid Background="Transparent">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -170,11 +231,14 @@
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               RecognizesAccessKey="True" />
                             <Border x:Name="Rail" Grid.Column="1" Width="38" Height="20" CornerRadius="10" VerticalAlignment="Center"
-                                    Background="{DynamicResource Brush.Sunken}"
-                                    BorderBrush="{DynamicResource Brush.LineStrong}" BorderThickness="1">
+                                    Background="{DynamicResource Brush.SunkenHigh}" BorderThickness="0" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform x:Name="RailScale" ScaleX="1" ScaleY="1" />
+                                </Border.RenderTransform>
                                 <Grid>
+                                    <Border x:Name="RailActive" CornerRadius="10" Background="{DynamicResource Brush.Signal}" Opacity="0" />
                                     <Border x:Name="Knob" Width="14" Height="14" CornerRadius="7" HorizontalAlignment="Left"
-                                            Background="{DynamicResource Brush.InkSoft}" Margin="2,0,0,0">
+                                            Background="{DynamicResource Brush.Panel}" Margin="3,0,0,0">
                                         <Border.RenderTransform>
                                             <TranslateTransform x:Name="KnobSlide" X="0" />
                                         </Border.RenderTransform>
@@ -185,13 +249,15 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Brush.SignalGrad}" />
-                            <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Brush.Signal}" />
+                            <Setter TargetName="RailActive" Property="Opacity" Value="1" />
                             <Setter TargetName="Knob" Property="Background" Value="{DynamicResource Brush.SignalInk}" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.18">
+                                        <DoubleAnimation Storyboard.TargetName="RailActive" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.095" FillBehavior="Stop">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.095">
                                             <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                     </Storyboard>
@@ -200,7 +266,32 @@
                             <Trigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.18">
+                                        <DoubleAnimation Storyboard.TargetName="RailActive" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.095" FillBehavior="Stop">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.095">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RailScale" Storyboard.TargetProperty="ScaleX" To="0.95" Duration="0:0:0.04" />
+                                        <DoubleAnimation Storyboard.TargetName="RailScale" Storyboard.TargetProperty="ScaleY" To="0.95" Duration="0:0:0.04" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RailScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.08" FillBehavior="Stop">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="RailScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.08" FillBehavior="Stop">
                                             <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                     </Storyboard>
@@ -209,10 +300,9 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource Brush.RowHover}" />
-                            <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Brush.InkSoft}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Brush.FocusRing}" />
+                            <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource Brush.RowHover}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.42" />
@@ -224,7 +314,7 @@
         </Setter>
     </Style>
 
-    <!-- 圆角复选框 -->
+    <!-- 扁平圆角复选框 -->
     <Style x:Key="Set.Check" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -235,8 +325,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
                         <Border x:Name="Bd" Width="16" Height="16" CornerRadius="5" VerticalAlignment="Center"
-                                Background="{DynamicResource Brush.GlassSunken}"
-                                BorderBrush="{DynamicResource Brush.LineStrong}" BorderThickness="1" />
+                                Background="{DynamicResource Brush.GlassSunken}" BorderThickness="0" />
                         <Path x:Name="Glyph" Data="M2,7.4 L6,11.4 L14,2.6" Width="10" Height="9"
                               Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
                               Stroke="{DynamicResource Brush.SignalInk}" StrokeThickness="2"
@@ -245,15 +334,11 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.SignalGrad}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Signal}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Signal}" />
                             <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.InkSoft}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.FocusRing}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.RowHover}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.42" />
@@ -265,7 +350,7 @@
         </Setter>
     </Style>
 
-    <!-- 现代悬浮胶囊侧边导航 -->
+    <!-- 扁平侧边导航项（图标与文字 10px 严格等距居中对齐） -->
     <Style x:Key="Set.NavItem" TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -276,17 +361,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Height="42" Background="Transparent" CornerRadius="10" Margin="10,2"
+                    <Border x:Name="Bd" Height="40" Background="Transparent" CornerRadius="9" Margin="6,2"
                             BorderBrush="Transparent" BorderThickness="1">
                         <Grid>
-                            <Border x:Name="Bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left"
-                                    VerticalAlignment="Center" Margin="3,0,0,0" Background="Transparent" />
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,10,0">
-                                <controls:Icon Kind="{Binding Icon}" Size="16"
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="13,0,10,0">
+                                <controls:Icon Kind="{Binding Icon}" Size="16" VerticalAlignment="Center" Margin="0,1,0,0"
                                                IconBrush="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
                                 <TextBlock Text="{Binding Title}" FontSize="{DynamicResource FS.Body}"
-                                           Foreground="{TemplateBinding Foreground}" Margin="11,0,0,0"
-                                           VerticalAlignment="Center" />
+                                           Foreground="{TemplateBinding Foreground}" Margin="10,0,0,0"
+                                           VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Ideal"
+                                           TextOptions.TextRenderingMode="ClearType"
+                                           RenderOptions.ClearTypeHint="Enabled" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -295,11 +381,10 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.RowHover}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.GlassElevated}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.GlassBorder}" />
-                            <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Brush.Signal}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.GlassCard}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.CardBorder}" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="FontWeight" Value="Medium" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -349,7 +434,7 @@
         </Setter>
     </Style>
 
-    <!-- 窄玻璃按钮 -->
+    <!-- 扁平窄按钮 -->
     <Style x:Key="Set.SmallButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -357,9 +442,9 @@
         <Setter Property="FontFamily" Value="{DynamicResource Font.Cjk}" />
         <Setter Property="FontSize" Value="{DynamicResource FS.Small}" />
         <Setter Property="Height" Value="32" />
-        <Setter Property="Padding" Value="12,0,12,0" />
+        <Setter Property="Padding" Value="12,0" />
         <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.GlassBorder}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.CardBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -368,7 +453,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid>
+                    <Grid RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="BtnScale" ScaleX="1" ScaleY="1" />
+                        </Grid.RenderTransform>
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -381,10 +469,29 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.RowHover}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.LineStrong}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.SunkenHigh}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.04" />
+                                        <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.04" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.08" FillBehavior="Stop">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.08" FillBehavior="Stop">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.38" />
@@ -399,6 +506,7 @@
     <Style x:Key="Set.SmallGhostButton" TargetType="Button" BasedOn="{StaticResource Set.SmallButton}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.InkSoft}" />
     </Style>
 

@@ -46,6 +46,185 @@ namespace LodStudio.Engine
             return ReadBytes(data, path);
         }
 
+        /// <summary>
+        /// 仅流式读取 GLB 的节点变换、POSITION 与 indices，跳过内嵌贴图/法线/UV/蒙皮字节。
+        /// 对几十 MB 的高分辨率贴图模型可把 I/O 与内存降低两个数量级。
+        /// </summary>
+        internal static GlbModel ReadGeometryOnly(string path)
+        {
+            if (string.IsNullOrEmpty(path)) throw new ArgumentException("GLB 路径为空", "path");
+            try
+            {
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    if (fs.Length < 20) throw new InvalidDataException("不是有效的 GLB（过短）：" + path);
+                    byte[] header = ReadExact(fs, 12);
+                    uint magic = BitConverter.ToUInt32(header, 0);
+                    uint version = BitConverter.ToUInt32(header, 4);
+                    uint totalLength = BitConverter.ToUInt32(header, 8);
+                    if (magic != GlbJson.Magic || version != 2 || totalLength < 20 || totalLength > fs.Length)
+                        throw new InvalidDataException("GLB 头部无效：" + path);
+
+                    string jsonText = null;
+                    long binStart = -1;
+                    int binLength = 0;
+                    long pos = 12;
+                    while (pos + 8 <= totalLength)
+                    {
+                        fs.Seek(pos, SeekOrigin.Begin);
+                        byte[] ch = ReadExact(fs, 8);
+                        uint chunkLen = BitConverter.ToUInt32(ch, 0);
+                        uint chunkType = BitConverter.ToUInt32(ch, 4);
+                        pos += 8;
+                        if (pos + chunkLen > totalLength) throw new InvalidDataException("GLB 分块越界：" + path);
+                        if (chunkType == GlbJson.ChunkJson && jsonText == null)
+                            jsonText = Encoding.UTF8.GetString(ReadExact(fs, (int)chunkLen)).TrimEnd(' ', '\0');
+                        else if (chunkType == GlbJson.ChunkBin && binStart < 0)
+                        {
+                            binStart = pos;
+                            binLength = (int)chunkLen;
+                        }
+                        pos += chunkLen;
+                    }
+                    if (jsonText == null) throw new InvalidDataException("GLB 缺少 JSON 分块：" + path);
+
+                    var root = Json.Parse(jsonText) as Dictionary<string, object>;
+                    if (root == null) throw new InvalidDataException("GLB JSON 根节点无效：" + path);
+                    var required = GlbJson.Arr(root, "extensionsRequired");
+                    if (required != null)
+                        foreach (var ext in required)
+                        {
+                            string s = ext as string;
+                            if (string.Equals(s, "KHR_draco_mesh_compression", StringComparison.Ordinal) ||
+                                string.Equals(s, "KHR_mesh_quantization", StringComparison.Ordinal))
+                                throw new InvalidDataException("不支持压缩/量化扩展：" + s);
+                        }
+
+                    var model = new GlbModel { SourcePath = path };
+                    var nodeArray = GlbJson.Arr(root, "nodes");
+                    if (nodeArray != null)
+                    {
+                        for (int i = 0; i < nodeArray.Count; ++i)
+                        {
+                            var nodeObj = nodeArray[i] as Dictionary<string, object>;
+                            if (nodeObj == null) continue;
+                            var node = new GlbNode
+                            {
+                                Name = GlbJson.Str(nodeObj, "name") ?? "",
+                                Children = GlbJson.IntArray(nodeObj, "children", path) ?? new int[0],
+                                Matrix = GlbJson.FloatArray(nodeObj, "matrix", path),
+                                Translation = GlbJson.FloatArray(nodeObj, "translation", path),
+                                Rotation = GlbJson.FloatArray(nodeObj, "rotation", path),
+                                Scale = GlbJson.FloatArray(nodeObj, "scale", path)
+                            };
+                            int meshIdx = GlbJson.Int(nodeObj, "mesh", -1);
+                            if (meshIdx >= 0) node.Mesh = meshIdx;
+                            model.Nodes.Add(node);
+                        }
+                    }
+
+                    var viewCache = new Dictionary<int, byte[]>();
+                    byte[] ReadViewSlice(int viewIndex, out GlbJson.ViewInfo viewInfo)
+                    {
+                        viewInfo = GlbJson.ReadViewInfo(root, viewIndex, path);
+                        if (binStart < 0 || (long)viewInfo.Offset + viewInfo.ByteLength > binLength)
+                            throw new InvalidDataException("GLB bufferView 越界：" + path);
+                        if (!viewCache.TryGetValue(viewIndex, out byte[] slice))
+                        {
+                            fs.Seek(binStart + viewInfo.Offset, SeekOrigin.Begin);
+                            slice = ReadExact(fs, viewInfo.ByteLength);
+                            viewCache[viewIndex] = slice;
+                        }
+                        return slice;
+                    }
+
+                    var meshArray = GlbJson.Arr(root, "meshes");
+                    if (meshArray != null)
+                    {
+                        for (int mi = 0; mi < meshArray.Count; ++mi)
+                        {
+                            var meshObj = meshArray[mi] as Dictionary<string, object>;
+                            var mesh = new GlbMesh { Name = GlbJson.Str(meshObj, "name") ?? "" };
+                            var prims = GlbJson.Arr(meshObj, "primitives");
+                            if (prims != null)
+                            {
+                                foreach (object pObj in prims)
+                                {
+                                    var primDict = pObj as Dictionary<string, object>;
+                                    if (primDict == null) continue;
+                                    if (GlbJson.Int(primDict, "mode", 4) != 4)
+                                        throw new InvalidDataException("GLB 只支持三角图元：" + path);
+                                    var attrs = GlbJson.Obj(primDict, "attributes");
+                                    int posAcc = GlbJson.Int(attrs, "POSITION", -1);
+                                    if (posAcc < 0) continue;
+                                    var posInfo = GlbJson.ReadAccessorInfo(root, posAcc, path);
+                                    if (posInfo.BufferView < 0 || posInfo.Components != 3 || posInfo.ComponentType != GlbJson.ComponentFloat)
+                                        return Read(path); // fallback to full reader for unusual formats
+                                    byte[] posSlice = ReadViewSlice(posInfo.BufferView, out var posView);
+                                    int stride = posView.ByteStride > 0 ? posView.ByteStride : 12;
+                                    var positions = new float[posInfo.Count * 3];
+                                    for (int v = 0; v < posInfo.Count; ++v)
+                                    {
+                                        int off = posInfo.ByteOffset + v * stride;
+                                        positions[v * 3] = BitConverter.ToSingle(posSlice, off);
+                                        positions[v * 3 + 1] = BitConverter.ToSingle(posSlice, off + 4);
+                                        positions[v * 3 + 2] = BitConverter.ToSingle(posSlice, off + 8);
+                                    }
+
+                                    int[] indices;
+                                    int idxAcc = GlbJson.Int(primDict, "indices", -1);
+                                    if (idxAcc >= 0)
+                                    {
+                                        var idxInfo = GlbJson.ReadAccessorInfo(root, idxAcc, path);
+                                        if (idxInfo.BufferView < 0) return Read(path);
+                                        byte[] idxSlice = ReadViewSlice(idxInfo.BufferView, out var idxView);
+                                        int compSize = GlbJson.ComponentSizeOf(idxInfo.ComponentType);
+                                        int idxStride = idxView.ByteStride > 0 ? idxView.ByteStride : compSize;
+                                        indices = new int[idxInfo.Count];
+                                        for (int k = 0; k < idxInfo.Count; ++k)
+                                        {
+                                            int off = idxInfo.ByteOffset + k * idxStride;
+                                            if (idxInfo.ComponentType == GlbJson.ComponentUShort)
+                                                indices[k] = BitConverter.ToUInt16(idxSlice, off);
+                                            else if (idxInfo.ComponentType == GlbJson.ComponentUInt)
+                                                indices[k] = (int)BitConverter.ToUInt32(idxSlice, off);
+                                            else if (idxInfo.ComponentType == GlbJson.ComponentUByte)
+                                                indices[k] = idxSlice[off];
+                                            else
+                                                return Read(path);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        indices = new int[posInfo.Count];
+                                        for (int k = 0; k < posInfo.Count; ++k) indices[k] = k;
+                                    }
+                                    mesh.Primitives.Add(new GlbPrimitive { Positions = positions, Indices = indices });
+                                }
+                            }
+                            model.Meshes.Add(mesh);
+                        }
+                    }
+                    return model;
+                }
+            }
+            catch (InvalidDataException) { throw; }
+            catch (Exception ex) { throw new InvalidDataException("读取 GLB 几何失败：" + path + " —— " + ex.Message, ex); }
+        }
+
+        private static byte[] ReadExact(Stream stream, int count)
+        {
+            byte[] buf = new byte[count];
+            int offset = 0;
+            while (offset < count)
+            {
+                int read = stream.Read(buf, offset, count - offset);
+                if (read <= 0) throw new EndOfStreamException("GLB 文件意外结束");
+                offset += read;
+            }
+            return buf;
+        }
+
         /// <summary>从字节解析 GLB。displayName 只用于错误/警告文案（传路径即可）。</summary>
         public static GlbModel ReadBytes(byte[] data, string displayName)
         {

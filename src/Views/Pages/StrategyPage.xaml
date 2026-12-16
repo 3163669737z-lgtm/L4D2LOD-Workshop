@@ -19,37 +19,46 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,14">
-            <TextBlock Style="{StaticResource Studio.PageEyebrow}" Text="STRATEGY" />
-            <TextBlock Style="{StaticResource Studio.PageTitle}" Margin="0,3,0,4" Text="策略中心" />
-            <TextBlock Style="{StaticResource Studio.PageSub}" Text="把减面策略和游戏引擎特化分成三组清晰选项。绝大多数模型直接保持默认就能获得稳妥效果，每次调整都会即时保存。" />
-            <Border Style="{StaticResource Studio.SubTabHost}" HorizontalAlignment="Left" Margin="0,14,0,0">
+        <Grid MaxWidth="960" Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Studio.PageTitle}" Text="策略中心" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Style="{StaticResource Studio.SubTabHost}" VerticalAlignment="Center">
                 <Grid x:Name="SubTabTrack" ClipToBounds="True">
                     <Border x:Name="SubTabIndicator" Style="{StaticResource Studio.SubTabIndicator}" />
                     <StackPanel x:Name="SubTabButtons" Orientation="Horizontal">
                         <Button Style="{StaticResource Studio.SubTabButton}" Content="保真与减面" />
-                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="4,0,0,0" Content="游戏引擎特化" />
-                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="4,0,0,0" Content="并行与写入行为" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="3,0,0,0" Content="游戏引擎特化" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="3,0,0,0" Content="并行与写入" />
                     </StackPanel>
                 </Grid>
             </Border>
-        </StackPanel>
+        </Grid>
         <ScrollViewer x:Name="SubPageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <Grid Margin="0,0,8,0">
+            <Grid MaxWidth="960" Margin="0,0,0,16">
                 <StackPanel x:Name="QualityPanel">
                     <Border x:Name="ReductionCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="减面精细度" />
-                            <UniformGrid x:Name="ProfileChoices" Columns="3" Margin="0,10,0,0">
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="0,0,6,0" Click="OnProfileClick">
+                            <Grid x:Name="ProfileChoices" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource Studio.ChoiceCard}" Click="OnProfileClick">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="精细优先" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,5,0,0"
-                                                   Text="死守原模型轮廓、接缝与细节，适合人物头部、枪械等近距离特写部位。" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0"
+                                                   Text="优先保留轮廓与接缝细节，适合角色头部与近距模型。" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="3,0" Click="OnProfileClick">
+                                <Button Grid.Column="2" Style="{StaticResource Studio.ChoiceCard}" Click="OnProfileClick">
                                     <StackPanel>
                                         <WrapPanel>
                                             <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="平衡推荐" />
@@ -58,27 +67,27 @@
                                                            FontWeight="SemiBold" Text="推荐" />
                                             </Border>
                                         </WrapPanel>
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,5,0,0"
-                                                   Text="在画面观感和减面幅度间取最稳妥的平衡，绝大多数模型选这一档就好。" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0"
+                                                   Text="兼顾轮廓完整度与减面幅度，适合大多数模型。" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource Studio.ChoiceCard}" Margin="6,0,0,0" Click="OnProfileClick">
+                                <Button Grid.Column="4" Style="{StaticResource Studio.ChoiceCard}" Click="OnProfileClick">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="极限省面" />
-                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,5,0,0"
-                                                   Text="放宽细微形状误差换取更低面数，适合超大场景道具或极高面数模型。" />
+                                        <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,4,0,0"
+                                                   Text="允许更大几何简化以获得更低面数，适合远景与大型道具。" />
                                     </StackPanel>
                                 </Button>
-                            </UniformGrid>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
                     <Border x:Name="AdaptiveCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>
                             <CheckBox x:Name="AdaptiveToggle" Style="{StaticResource Studio.ToggleSwitch}"
-                                      Content="按部件大小智能分配减面" Click="OnAdaptiveClick" />
+                                      Content="按部件面数分配减面" Click="OnAdaptiveClick" />
                             <TextBlock Style="{StaticResource Studio.PageSub}"
-                                       Text="复杂的高面部件多减一点，本来就很简单的小零件少减一点，避免配件被减糊。" />
+                                       Text="高面部件多减、低面小零件少减，避免配饰过度简化。" />
                             <Border x:Name="AutomaticBudget" Style="{StaticResource Studio.TreeChildContainer}" Visibility="Collapsed">
                                 <Grid>
                                     <Control Style="{StaticResource Studio.TreeBranch}" />
@@ -244,7 +253,7 @@
                                                      ToolTip="可填写第 1 到第 7 档" />
                                         </WrapPanel>
                                         <TextBlock Style="{StaticResource Studio.PageSub}" Margin="0,5,0,0"
-                                                   Text="把远处的十根手指等细碎骨骼合并到主骨骼上，肉眼几乎看不出差别但能显著减轻蒙皮负担。" />
+                                                   Text="在远距档位合并手指等细碎骨骼以降低蒙皮开销。" />
                                     </StackPanel>
                                 </Grid>
                             </Border>

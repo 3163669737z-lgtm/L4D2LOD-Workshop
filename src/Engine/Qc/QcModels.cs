@@ -21,6 +21,7 @@ namespace LodStudio.Engine
         public string Bodygroup;
         /// <summary>bodypart 序号（整个人 include 链递增；$model 为 -1）</summary>
         public int BodygroupIndex;
+        internal bool IsBodygroupVariant;
         public bool IsMainModel;
         /// <summary>innode 参数（多子节点网格必需拆分；批量不支持 → 跳过）</summary>
         public string Innnode;

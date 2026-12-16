@@ -540,33 +540,21 @@ namespace LodStudio.Controls
                 RenderTransformOrigin = new Point(0.5, 0.5)
             };
 
-            _panel = new Border { Width = PanelWidth, CornerRadius = new CornerRadius(16) };
+            _panel = new Border { Width = PanelWidth, CornerRadius = new CornerRadius(14) };
             ApplyStyle(_panel, "Widget.Dialog.Panel");
-            _panel.SetResourceReference(Border.BackgroundProperty, "Brush.GlassElevated");
-            _panel.SetResourceReference(Border.BorderBrushProperty, "Brush.GlassBorder");
+            _panel.SetResourceReference(Border.BackgroundProperty, "Brush.Panel");
+            _panel.SetResourceReference(Border.BorderBrushProperty, "Brush.Line");
             _panel.BorderThickness = new Thickness(1);
             _panel.Padding = new Thickness(24);
             _panel.Effect = new DropShadowEffect
             {
-                BlurRadius = 32,
-                ShadowDepth = 10,
+                BlurRadius = 24,
+                ShadowDepth = 8,
                 Direction = 270,
-                Opacity = 0.42,
+                Opacity = 0.30,
                 Color = Colors.Black
             };
             frame.Children.Add(_panel);
-
-            // 顶部玻璃高光细线
-            var sheen = new Border
-            {
-                Height = 1.5,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(24, 0.8, 24, 0),
-                CornerRadius = new CornerRadius(1),
-                IsHitTestVisible = false
-            };
-            sheen.SetResourceReference(Border.BackgroundProperty, "Brush.GlassHighlight");
-            frame.Children.Add(sheen);
 
             _panelScale = new ScaleTransform(AnimationsEnabled ? 0.94 : 1.0, AnimationsEnabled ? 0.94 : 1.0);
             _panelTransform = new TranslateTransform(0, AnimationsEnabled ? 12.0 : 0.0);
@@ -586,38 +574,27 @@ namespace LodStudio.Controls
 
             // 标题行
             var titleRow = new Grid();
-            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var accentPill = new Border
-            {
-                Width = 4,
-                Height = 18,
-                CornerRadius = new CornerRadius(2),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
-            };
-            accentPill.SetResourceReference(Border.BackgroundProperty, _options.Danger ? "Brush.Err" : "Brush.Signal");
-            titleRow.Children.Add(accentPill);
 
             var title = new TextBlock();
             ApplyStyle(title, "Widget.Dialog.Title");
             title.FontFamily = FontOr("Font.Cjk", FaceCjk.FontFamily);
             title.FontSize = SizeOr("FS.PageTitle", 15.0);
             title.FontWeight = FontWeights.SemiBold;
-            title.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Ink");
+            title.SetResourceReference(TextBlock.ForegroundProperty, _options.Danger ? "Brush.Err" : "Brush.Ink");
             title.TextWrapping = TextWrapping.Wrap;
             title.Text = string.IsNullOrEmpty(_options.Title) ? "提示" : _options.Title;
             title.VerticalAlignment = VerticalAlignment.Center;
             title.Margin = new Thickness(0, 0, 12, 0);
-            Grid.SetColumn(title, 1);
+            Grid.SetColumn(title, 0);
             titleRow.Children.Add(title);
 
             _closeButton = new Button { Content = CloseGlyph(), ToolTip = "关闭（Esc）", Focusable = true, TabIndex = 4 };
             ApplyButtonStyle(_closeButton, "Btn.Icon");
             _closeButton.Width = 28;
             _closeButton.Height = 28;
+            Grid.SetColumn(_closeButton, 1);
             _closeButton.Padding = new Thickness(0);
             _closeButton.VerticalAlignment = VerticalAlignment.Top;
             _closeButton.Click += delegate { Dismiss(); };
@@ -826,12 +803,12 @@ namespace LodStudio.Controls
             {
                 if (_mask != null)
                 {
-                    var fade = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(140)) { FillBehavior = FillBehavior.HoldEnd });
+                    var fade = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(90)) { FillBehavior = FillBehavior.HoldEnd });
                     _mask.BeginAnimation(UIElement.OpacityProperty, fade);
                 }
                 if (_panelFrame != null)
                 {
-                    var panelFade = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.HoldEnd });
+                    var panelFade = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(95)) { FillBehavior = FillBehavior.HoldEnd });
                     Services.UiMotion.TrackAnimation(this, panelFade, settle =>
                     {
                         if (settle && token == _closeToken) Finish(result);
@@ -840,12 +817,12 @@ namespace LodStudio.Controls
                 }
                 if (_panelTransform != null)
                 {
-                    var slide = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(10.0, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.HoldEnd, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } });
+                    var slide = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(5.0, TimeSpan.FromMilliseconds(95)) { FillBehavior = FillBehavior.HoldEnd, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } });
                     _panelTransform.BeginAnimation(TranslateTransform.YProperty, slide);
                 }
                 if (_panelScale != null)
                 {
-                    var s = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.HoldEnd, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } });
+                    var s = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.97, TimeSpan.FromMilliseconds(95)) { FillBehavior = FillBehavior.HoldEnd, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } });
                     _panelScale.BeginAnimation(ScaleTransform.ScaleXProperty, s);
                     _panelScale.BeginAnimation(ScaleTransform.ScaleYProperty, s);
                 }
@@ -904,19 +881,19 @@ namespace LodStudio.Controls
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 if (_mask != null)
                     _mask.BeginAnimation(UIElement.OpacityProperty,
-                        Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140))));
+                        Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(95))));
                 if (_panelFrame != null)
                     _panelFrame.BeginAnimation(UIElement.OpacityProperty,
-                        Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease }));
+                        Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(110)) { EasingFunction = ease }));
                 if (_panelTransform != null)
                 {
-                    var slide = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(12.0, 0.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+                    var slide = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(6.0, 0.0, TimeSpan.FromMilliseconds(120)) { EasingFunction = ease });
                     Services.UiMotion.TrackAnimation(this, slide);
                     _panelTransform.BeginAnimation(TranslateTransform.YProperty, slide);
                 }
                 if (_panelScale != null)
                 {
-                    var s = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.94, 1.0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
+                    var s = Services.UiMotion.WithRefreshFrameRate(new DoubleAnimation(0.97, 1.0, TimeSpan.FromMilliseconds(120)) { EasingFunction = ease });
                     _panelScale.BeginAnimation(ScaleTransform.ScaleXProperty, s);
                     _panelScale.BeginAnimation(ScaleTransform.ScaleYProperty, s);
                 }

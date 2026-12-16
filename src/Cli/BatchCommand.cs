@@ -51,12 +51,15 @@ namespace LodStudio.Cli
             }
             string outDir = EnsureOut(cli, "batch");
             var obs = new CollectingObserver(s => Console.WriteLine(s));
-            var options = BuildOptions(cli, root, SettingsStore.Load(), obs);
+            var settings = SettingsStore.Load();
+            var options = BuildOptions(cli, root, settings, obs);
             if (options == null) return 2;
             options.ReportDir = !string.IsNullOrEmpty(cli.GetOption("report-dir")) ? cli.GetOption("report-dir") : outDir;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var plan = BatchPlanner.Build(tasks, root, options, obs, CancellationToken.None);
+            if (options.BackupEnabled && plan.ModifiesQc(options))
+                options.BackupCentralBaseDir = OutputLocations.ResolveBackupBaseDir(settings);
             File.WriteAllText(Path.Combine(outDir, "plan.json"), PlanToJson(plan, options), new UTF8Encoding(false));
 
             BatchOutcome outcome = null;
@@ -118,6 +121,7 @@ namespace LodStudio.Cli
                 AutoMinSavingsPercent = Math.Max(1, Math.Min(50, cli.GetIntOption("auto-min-savings", settings.AutoMinSavingsPercent))),
                 AdaptiveTriangleBudget = !cli.HasFlag("legacy-budget") &&
                                          (cli.HasFlag("density-budget") || settings.AdaptiveTriangleBudget),
+                AntiClipping = settings.AntiClipping && !cli.HasFlag("no-anti-clip"),
                 AllowVertexUpdates = !cli.HasFlag("fixed-vertices") &&
                                      (cli.HasFlag("vertex-update") || settings.AllowVertexUpdates),
                 KeepOriginalModels = cli.GetOption("keep-models", settings.KeepOriginalModels),
@@ -129,7 +133,7 @@ namespace LodStudio.Cli
                 CollapseBonesFromLevel = Math.Max(1, Math.Min(LodPlan.MaxLevels, cli.GetIntOption("collapse-bones-from", settings.CollapseBonesFromLevel))),
                 SkipMainModel = cli.HasFlag("skip-main"),
                 OutputMode = (OutputMode)Math.Max(0, Math.Min(2, mode)),
-                BackupEnabled = !cli.HasFlag("no-backup"),
+                BackupEnabled = settings.BackupEnabled && !cli.HasFlag("no-backup"),
                 ProjectRoot = rootDir,
                 ReportDir = null,
                 WriteReport = true
@@ -152,10 +156,9 @@ namespace LodStudio.Cli
             if (opts.CompileAfter && string.IsNullOrEmpty(opts.NekomdlPath)) opts.NekomdlPath = Nekomdl.Find(null);
             if (opts.Automatic)
             {
-                if (manual || cli.HasFlag("no-backup") ||
-                    (cli.HasFlag("mode") && mode != (int)OutputMode.InPlace))
+                if (manual || (cli.HasFlag("mode") && mode != (int)OutputMode.InPlace))
                 {
-                    Console.WriteLine("自动模式要求写回原 QC 并保留备份。要自定义档位，请移除 --auto 并指定手动预设或 --dist 与 --ratio。");
+                    Console.WriteLine("自动模式使用原 QC 写回。要自定义档位或写入方式，请使用手动预设或 --dist 与 --ratio。");
                     return null;
                 }
                 opts.OutputMode = OutputMode.InPlace;
@@ -166,6 +169,7 @@ namespace LodStudio.Cli
                 if (opts.SkipMainModel) opts.SkipMainQcPaths = null;
                 return opts;
             }
+            opts.BackupEnabled &= opts.OutputMode != OutputMode.CollectionOnly;
             if (opts.SkipMainModel)
                 opts.SkipMainQcPaths = null;
 
@@ -276,6 +280,7 @@ namespace LodStudio.Cli
             w.Prop("autoMinSavingsPercent", opt.AutoMinSavingsPercent);
             w.Prop("adaptiveTriangleBudget", opt.AdaptiveTriangleBudget);
             w.Prop("allowVertexUpdates", opt.AllowVertexUpdates);
+            w.Prop("antiClipping", opt.AntiClipping);
             w.Prop("force", opt.Force);
             w.Prop("noFacial", opt.NoFacial);
             w.Prop("noFacialFromLevel", opt.NoFacialFromLevel);
@@ -352,6 +357,10 @@ namespace LodStudio.Cli
                     .Prop("sourceTriangles", s.TotalSourceTriangles).Prop("lastLodTriangles", s.TotalLastLodTriangles)
                     .Prop("retriedComponents", s.RetriedComponents).Prop("retainedComponents", s.RetainedComponents)
                     .Prop("protectedPrimitives", s.ProtectedPrimitives).Prop("reusedLevels", s.ReusedLevels)
+                    .Prop("clippingChecks", s.ClippingChecks).Prop("clippingConflicts", s.ClippingConflicts)
+                    .Prop("clippingRetries", s.ClippingRetries).Prop("clippingFallbacks", s.ClippingFallbacks)
+                    .Prop("clippingAdjustedModels", s.ClippingAdjustedModels).Prop("clippingAdjustedVertices", s.ClippingAdjustedVertices)
+                    .Prop("clippingUncheckedModels", s.ClippingUncheckedModels)
                     .Prop("unreducedLevels", s.UnreducedLevels).Prop("publishedLods", s.PublishedLods)
                     .Prop("shadowLodsPublished", s.ShadowLodsPublished)
                     .Prop("shadowLodQcsWritten", s.ShadowLodQcsWritten).Prop("shadowLodReusedQcs", s.ShadowLodReusedQcs)

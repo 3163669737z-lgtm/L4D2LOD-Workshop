@@ -39,6 +39,8 @@ namespace LodStudio.Engine
 
                 var outcome = BatchRunner.Run(plan, options, NullObserver.Instance, CancellationToken.None);
                 ctx.Assert(outcome.Ok, string.Join("，", outcome.Errors));
+                ctx.Assert(outcome.Stats.ClippingChecks > 0 && outcome.Stats.ClippingUncheckedModels == 0,
+                    "普通 DMX 与保留表情的贴合层都应参与装配校验");
                 string lod = Path.Combine(dir, "surface_lod1.dmx");
                 ctx.Assert(File.Exists(lod), "应生成 DMX LOD 文件");
                 ctx.Assert(DmxLodSource.Read(lod).TriangleCount < DmxLodSource.Read(source).TriangleCount, "DMX 三角面应减少");
@@ -74,7 +76,7 @@ namespace LodStudio.Engine
                 for (int y = 0; y < columns; y++)
                     for (int x = 0; x < columns; x++)
                     {
-                        positions.Add(new Vector3(x, y, 0));
+                        positions.Add(new Vector3(x, y, facial ? 0.05f : 0));
                         uvs.Add(new Vector2(x / 8f, y / 8f));
                         weights.Add(0.73f);
                         weights.Add(0.27f);

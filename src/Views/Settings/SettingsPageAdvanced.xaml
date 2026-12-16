@@ -14,177 +14,250 @@
     </settings:SettingsPageBase.Resources>
 
     <StackPanel>
-        <TextBlock Text="LOD 高级" Style="{StaticResource Set.PageTitle}" />
-        <TextBlock Text="在这里调整怎么生成 LOD、哪些内容会写进 QC。大多数工程用默认设置就好，改动会在下次运行时用上。"
-                   Style="{StaticResource Set.PageSub}" Margin="0,3,0,0" />
-        <controls:Rule Margin="0,14,0,0" />
-
-        <!-- ═══════════ 生成策略 ═══════════ -->
-        <TextBlock Text="生成策略" Style="{StaticResource Set.GroupTitle}" Margin="0,18,0,0" />
-
-        <settings:SettingRow Title="减面保真档位" Margin="0,6,0,2"
-                             Hint="轮廓精保优先留住细节，均衡高效兼顾外形和面数，极致减面允许更大的外形变化。">
-            <Border Style="{StaticResource Set.FocusFrame}">
-                <controls:Segmented x:Name="SegProfile" Variant="Boxed" Height="30" FontSize="11.5" ItemPadding="10"
-                                    AutomationProperties.Name="减面保真档位" />
-            </Border>
-        </settings:SettingRow>
-
-        <CheckBox x:Name="ChkAdaptiveBudget" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="按部件面数均匀减面" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="面数多的部件多减些，面数少的少减些。同一部件里各区域的减面比例也会尽量接近。" />
+        <!-- 页头 -->
+        <StackPanel Margin="4,2,4,18">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <controls:Icon Kind="Layers" Size="20" Margin="0,1,0,0" IconBrush="{DynamicResource Brush.AccentTileInk}" VerticalAlignment="Center" />
+                <TextBlock Text="减面与策略" Style="{StaticResource Set.PageTitle}" VerticalAlignment="Center" Margin="9,0,0,0" />
             </StackPanel>
-        </CheckBox>
-
-        <CheckBox x:Name="ChkVertexUpdates" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="尝试顶点微调" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="会保留边界和接缝。微调后外观通过检查、面数也更少时，才会用上微调结果。" />
-            </StackPanel>
-        </CheckBox>
-
-        <TextBlock Text="保留原网格的模型" Style="{StaticResource Set.Label}" Margin="0,10,0,0" />
-        <TextBox x:Name="TxtKeepOriginalModels" Style="{StaticResource Input.Mono}" Margin="0,5,0,0"
-                 AutomationProperties.Name="保留原网格的模型" Tag="例如 SMD\Body.glb" />
-        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
-                   Text="填入原始 GLB、SMD 或 DMX 文件的路径，各级 LOD 都会沿用这些模型的原网格。多个路径用 | 分隔。" />
-
-        <CheckBox x:Name="ChkForce" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="覆盖手写 $lod" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="开启后会把手写的 $lod 和 $shadowlod 注释掉，再写入新内容。备份开启时会先留好原件。关闭覆盖后会跳过含手写 $lod 的 QC。" />
-            </StackPanel>
-        </CheckBox>
-
-        <CheckBox x:Name="ChkCompile" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="生成后试编译" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="每个改过的 QC 都会试编译一次，并把结果写进游戏目录。会多花些时间，请先在「引擎」页选好 nekomdl.exe。" />
-            </StackPanel>
-        </CheckBox>
-
-        <CheckBox x:Name="ChkNofacial" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="禁用远处表情" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="开启后会写入 nofacial。关闭时会保留表情模型的原网格，让顶点继续对应原来的表情。" />
-            </StackPanel>
-        </CheckBox>
-
-        <settings:SettingRow x:Name="PanelNoFacialFrom" Title="禁用表情的起始档位"
-                             IsEnabled="{Binding IsChecked, ElementName=ChkNofacial}">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="从第" Style="{StaticResource Text.Small}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                <TextBox x:Name="TxtNoFacialFrom" Style="{StaticResource Input.Num}" Width="64"
-                         AutomationProperties.Name="禁用表情的起始档位" />
-                <TextBlock Text="级起" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-        </settings:SettingRow>
-
-        <CheckBox x:Name="ChkShadowLod" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="启用阴影优化（$shadowlod）" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="为实时投影指定更轻量的网格。最多保留 6 级可见 LOD，加上原模型和阴影共 8 级。" />
-            </StackPanel>
-        </CheckBox>
-        <settings:SettingRow Title="阴影网格来源" IsEnabled="{Binding IsChecked, ElementName=ChkShadowLod}">
-            <Border Style="{StaticResource Set.FocusFrame}">
-                <controls:Segmented x:Name="SegShadowMode" Variant="Boxed" Height="30" FontSize="11.5" ItemPadding="10"
-                                    AutomationProperties.Name="阴影网格来源" />
-            </Border>
-        </settings:SettingRow>
-        <settings:SettingRow x:Name="PanelShadowRatio" Title="阴影模型保留比例"
-                             IsEnabled="{Binding IsChecked, ElementName=ChkShadowLod}">
-            <StackPanel Orientation="Horizontal">
-                <TextBox x:Name="TxtShadowRatio" Style="{StaticResource Input.Num}" Width="64"
-                         AutomationProperties.Name="阴影模型保留比例" />
-                <TextBlock Text="%" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-        </settings:SettingRow>
-
-        <settings:SettingRow x:Name="PanelShadowReuse" Title="复用的可见 LOD 档位" Visibility="Collapsed"
-                             Hint="0 表示最远一级，1–6 表示指定档位。档位不足时使用最远一级。"
-                             IsEnabled="{Binding IsChecked, ElementName=ChkShadowLod}">
-            <TextBox x:Name="TxtShadowReuseLevel" Style="{StaticResource Input.Num}" Width="64"
-                     AutomationProperties.Name="复用的可见 LOD 档位" />
-        </settings:SettingRow>
-
-        <CheckBox x:Name="ChkSkipMain" Style="{StaticResource Set.Toggle}" Margin="0,8,0,2">
-            <StackPanel>
-                <TextBlock Text="跳过主模型" Style="{StaticResource Set.Label}" />
-                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,2,0,0"
-                           Text="让 $model 块里的主模型保持原样，写入 $lod 时会跳过它。" />
-            </StackPanel>
-        </CheckBox>
-
-        <!-- 跳过清单：只有开启「跳过主模型」才可用 -->
-        <StackPanel x:Name="PanelSkip" Margin="0,10,0,2">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock Text="跳过的 QC 清单" Style="{StaticResource Set.Label}" />
-                    <TextBlock x:Name="TxtSkipCount" Style="{StaticResource Set.Hint}" Margin="0,2,0,0" />
-                </StackPanel>
-                <Button x:Name="BtnPickSkip" Grid.Column="1" Style="{StaticResource Set.SmallButton}"
-                        Content="选择要跳过的 QC…" VerticalAlignment="Center" />
-            </Grid>
-            <TextBlock x:Name="TxtSkipHint" Style="{StaticResource Set.Hint}" Margin="0,7,0,0" />
+            <TextBlock Text="减面保真、角色优化、写入规则与并行参数，下次运行生效。"
+                       Style="{StaticResource Set.PageSub}" Margin="0,6,0,0" />
         </StackPanel>
 
-        <controls:Rule Margin="0,22,0,0" />
-        <TextBlock Text="远景骨骼折叠 (bonetreecollapse)" Style="{StaticResource Set.GroupTitle}" Margin="0,18,0,0" />
-        <TextBlock Text="填入要在远处折叠的骨骼名称，多个名称用 | 分隔。" Style="{StaticResource Set.Hint}" Margin="0,4,0,0" />
-        <TextBox x:Name="TxtCollapseBones" Style="{StaticResource Input.Mono}" Margin="0,5,0,0"
-                 AutomationProperties.Name="要折叠的骨骼"
-                 Tag="例如 ValveBiped.Bip01_L_Hand|ValveBiped.Bip01_R_Hand" />
-        <Button x:Name="BtnFillL4d2Hands" Style="{StaticResource Set.SmallButton}" Content="填入 L4D2 手部骨骼"
-                HorizontalAlignment="Left" Margin="0,6,0,0" />
-        <settings:SettingRow Title="骨骼折叠的起始档位" Margin="0,4,0,0">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="从第" Style="{StaticResource Text.Small}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                <TextBox x:Name="TxtCollapseFrom" Style="{StaticResource Input.Num}" Width="64"
-                         AutomationProperties.Name="骨骼折叠的起始档位" />
-                <TextBlock Text="级起折叠" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-        </settings:SettingRow>
+        <!-- 分组 1：减面质量 -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="减面质量" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
 
-        <controls:Rule Margin="0,22,0,0" />
-        <TextBlock Text="自动规划预算" Style="{StaticResource Set.GroupTitle}" Margin="0,18,0,0" />
-        <settings:SettingRow Title="目标三角面数" Margin="0,8,0,0">
-            <StackPanel Orientation="Horizontal">
-                <TextBox x:Name="TxtAutoTarget" Style="{StaticResource Input.Num}" Width="84"
-                         AutomationProperties.Name="目标三角面数" />
-                <TextBlock Text="面" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-        </settings:SettingRow>
-        <settings:SettingRow Title="单档最小减面幅度">
-            <StackPanel Orientation="Horizontal">
-                <TextBox x:Name="TxtAutoMinSavings" Style="{StaticResource Input.Num}" Width="84"
-                         AutomationProperties.Name="单档最小减面幅度" />
-                <TextBlock Text="%" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
-        </settings:SettingRow>
+                <settings:SettingRow Title="减面保真档位"
+                                     Hint="轮廓精保留细节，均衡高效兼顾外形与面数，极致减面降面更彻底。">
+                    <Border Style="{StaticResource Set.FocusFrame}">
+                        <controls:Segmented x:Name="SegProfile" Variant="Boxed" Height="34" FontSize="12" ItemPadding="12"
+                                            AutomationProperties.Name="减面保真档位" />
+                    </Border>
+                </settings:SettingRow>
 
-        <!-- ═══════════ 并行 ═══════════ -->
-        <controls:Rule Margin="0,22,0,0" />
-        <TextBlock Text="并行" Style="{StaticResource Set.GroupTitle}" Margin="0,18,0,0" />
+                <CheckBox x:Name="ChkAdaptiveBudget" Style="{StaticResource Set.Toggle}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="按部件面数均匀减面" Style="{StaticResource Set.Label}" />
+                        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
+                                   Text="高面多减、低面少减，各区域减面比例更均匀。" />
+                    </StackPanel>
+                </CheckBox>
 
-        <settings:SettingRow Title="并行减面进程" Hint="填 0 时，会根据 CPU、可用内存和任务数自动决定开几个进程。"
-                             Margin="0,8,0,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBox x:Name="TxtWorkers" Style="{StaticResource Input.Num}" Width="84" />
-                <TextBlock Text="个" Style="{StaticResource Text.Small}" Margin="7,0,0,0" VerticalAlignment="Center" />
+                <CheckBox x:Name="ChkAntiClipping" Style="{StaticResource Set.Toggle}" Margin="0,14,0,0"
+                          ToolTip="出现新增穿模时重新减面，仍未通过时沿用已校验网格。">
+                    <StackPanel>
+                        <TextBlock Text="装配防穿模校验" Style="{StaticResource Set.Label}" />
+                        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
+                                   Text="检测到多部件新增穿模时自动重试，失败则沿用原校验网格。" />
+                    </StackPanel>
+                </CheckBox>
+
+                <CheckBox x:Name="ChkVertexUpdates" Style="{StaticResource Set.Toggle}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="尝试顶点微调" Style="{StaticResource Set.Label}" />
+                        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
+                                   Text="锁定边界与接缝，仅在校验通过且面数更少时采纳。" />
+                    </StackPanel>
+                </CheckBox>
+
+                <StackPanel Margin="0,18,0,0">
+                    <TextBlock Text="保留原网格的模型" Style="{StaticResource Set.Label}" />
+                    <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,10"
+                               Text="填入相对路径，各级均保留原网格（多项用 | 分隔）。" />
+                    <TextBox x:Name="TxtKeepOriginalModels" Style="{StaticResource Input.Mono}" Height="32"
+                             AutomationProperties.Name="保留原网格的模型" Tag="例如 SMD\Body.glb|SMD\Eyes.smd" />
+                </StackPanel>
             </StackPanel>
-        </settings:SettingRow>
+        </Border>
+
+        <!-- 分组 2：角色与引擎优化（主选项与子选项共框，关闭时自动隐藏并禁用子项） -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="角色与引擎优化" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
+
+                <!-- 联动块 1：禁用远处表情 -->
+                <Border Style="{StaticResource Set.LinkedBox}">
+                    <StackPanel>
+                        <CheckBox x:Name="ChkNofacial" Style="{StaticResource Set.Toggle}">
+                            <StackPanel>
+                                <TextBlock Text="禁用远处表情（nofacial）" Style="{StaticResource Set.Label}" />
+                                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,3,0,0"
+                                           Text="从指定档位起写入 nofacial；关闭则保留原表情网格。" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <settings:SettingRow x:Name="PanelNoFacialFrom" Title="禁用表情的起始档位" IsSubRow="True" MinHeight="36" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="从第" Style="{StaticResource Text.Small}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtNoFacialFrom" Style="{StaticResource Input.Num}" Width="64" Height="30"
+                                         Background="{DynamicResource Brush.GlassCard}"
+                                         AutomationProperties.Name="禁用表情的起始档位" />
+                                <TextBlock Text="级起" Style="{StaticResource Text.Small}" MinWidth="28" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </settings:SettingRow>
+                    </StackPanel>
+                </Border>
+
+                <!-- 联动块 2：阴影优化 -->
+                <Border Style="{StaticResource Set.LinkedBox}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <CheckBox x:Name="ChkShadowLod" Style="{StaticResource Set.Toggle}">
+                            <StackPanel>
+                                <TextBlock Text="启用阴影优化（$shadowlod）" Style="{StaticResource Set.Label}" />
+                                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,3,0,0"
+                                           Text="使用轻量网格投影；启用后最多保留 6 级可见 LOD。" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <StackPanel x:Name="PanelShadowSub" Margin="0,10,0,0">
+                            <settings:SettingRow Title="阴影网格来源" IsSubRow="True" MinHeight="38">
+                                <Border Style="{StaticResource Set.FocusFrame}">
+                                    <controls:Segmented x:Name="SegShadowMode" Variant="Boxed" Height="34" FontSize="12" ItemPadding="12"
+                                                        AutomationProperties.Name="阴影网格来源" />
+                                </Border>
+                            </settings:SettingRow>
+                            <settings:SettingRow x:Name="PanelShadowRatio" Title="阴影模型保留比例" IsSubRow="True" MinHeight="36" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox x:Name="TxtShadowRatio" Style="{StaticResource Input.Num}" Width="64" Height="30"
+                                             Background="{DynamicResource Brush.GlassCard}"
+                                             AutomationProperties.Name="阴影模型保留比例" />
+                                    <TextBlock Text="%" Style="{StaticResource Text.Small}" MinWidth="16" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </settings:SettingRow>
+                            <settings:SettingRow x:Name="PanelShadowReuse" Title="复用的可见 LOD 档位" IsSubRow="True" MinHeight="36" Margin="0,8,0,0"
+                                                 Visibility="Collapsed"
+                                                 Hint="0 为最远档，1–6 为指定档位。">
+                                <TextBox x:Name="TxtShadowReuseLevel" Style="{StaticResource Input.Num}" Width="64" Height="30"
+                                         Background="{DynamicResource Brush.GlassCard}"
+                                         AutomationProperties.Name="复用的可见 LOD 档位" />
+                            </settings:SettingRow>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 联动块 3：跳过主模型 -->
+                <Border Style="{StaticResource Set.LinkedBox}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <CheckBox x:Name="ChkSkipMain" Style="{StaticResource Set.Toggle}">
+                            <StackPanel>
+                                <TextBlock Text="跳过主模型（$model）" Style="{StaticResource Set.Label}" />
+                                <TextBlock Style="{StaticResource Set.Hint}" Margin="0,3,0,0"
+                                           Text="指定 QC 的 $model 保持原样，其余部件照常减面。" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <StackPanel x:Name="PanelSkip" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="跳过的 QC 清单" FontFamily="{StaticResource Font.Cjk}"
+                                               FontSize="{StaticResource FS.Body}" FontWeight="Normal"
+                                               Foreground="{DynamicResource Brush.Ink}" />
+                                    <TextBlock x:Name="TxtSkipCount" Style="{StaticResource Set.Hint}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button x:Name="BtnPickSkip" Grid.Column="1" Style="{StaticResource Set.SmallButton}"
+                                        Background="{DynamicResource Brush.GlassCard}"
+                                        Content="选择要跳过的 QC…" VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock x:Name="TxtSkipHint" Style="{StaticResource Set.Hint}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 联动块 4：远景骨骼折叠 -->
+                <Border Style="{StaticResource Set.LinkedBox}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="远景骨骼折叠（bonetreecollapse）" Style="{StaticResource Set.Label}" />
+                        <TextBlock Text="填入远景折叠的骨骼名（多项用 | 分隔，留空不启用）。"
+                                   Style="{StaticResource Set.Hint}" Margin="0,3,0,10" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtCollapseBones" Grid.Column="0" Style="{StaticResource Input.Mono}" Height="32"
+                                     Background="{DynamicResource Brush.GlassCard}"
+                                     AutomationProperties.Name="要折叠的骨骼"
+                                     Tag="例如 ValveBiped.Bip01_L_Hand|ValveBiped.Bip01_R_Hand" />
+                            <Button x:Name="BtnFillL4d2Hands" Grid.Column="1" Style="{StaticResource Set.SmallButton}"
+                                    Background="{DynamicResource Brush.GlassCard}"
+                                    Content="填入 L4D2 手部骨骼" Margin="8,0,0,0" />
+                        </Grid>
+
+                        <settings:SettingRow x:Name="PanelCollapseFrom" Title="骨骼折叠的起始档位" IsSubRow="True" MinHeight="36" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="从第" Style="{StaticResource Text.Small}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBox x:Name="TxtCollapseFrom" Style="{StaticResource Input.Num}" Width="64" Height="30"
+                                         Background="{DynamicResource Brush.GlassCard}"
+                                         AutomationProperties.Name="骨骼折叠的起始档位" />
+                                <TextBlock Text="级起折叠" Style="{StaticResource Text.Small}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </settings:SettingRow>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- 分组 3：写入与试编译 -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="写入与试编译" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
+
+                <CheckBox x:Name="ChkForce" Style="{StaticResource Set.Toggle}">
+                    <StackPanel>
+                        <TextBlock Text="覆盖手写 $lod" Style="{StaticResource Set.Label}" />
+                        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
+                                   Text="开启时注释并替换手写 $lod；关闭则跳过此类 QC。" />
+                    </StackPanel>
+                </CheckBox>
+
+                <CheckBox x:Name="ChkCompile" Style="{StaticResource Set.Toggle}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="生成后试编译" Style="{StaticResource Set.Label}" />
+                        <TextBlock Style="{StaticResource Set.Hint}" Margin="0,4,0,0"
+                                   Text="使用「引擎与编译」页配置的编译器试编译修改后的 QC。" />
+                    </StackPanel>
+                </CheckBox>
+            </StackPanel>
+        </Border>
+
+        <!-- 分组 4：自动规划与并行 -->
+        <Border Style="{StaticResource Set.GroupCard}">
+            <StackPanel>
+                <TextBlock Text="自动规划与并行" Style="{StaticResource Set.GroupTitle}" Margin="0,0,0,14" />
+
+                <settings:SettingRow Title="自动规划目标三角面数" Hint="自动模式将最远一档减至接近此面数。">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox x:Name="TxtAutoTarget" Style="{StaticResource Input.Num}" Width="84" Height="32"
+                                 AutomationProperties.Name="目标三角面数" />
+                        <TextBlock Text="面" Style="{StaticResource Text.Small}" MinWidth="16" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </settings:SettingRow>
+
+                <settings:SettingRow Title="单档最小减面幅度" Margin="0,12,0,0"
+                                     Hint="相邻档位降面低于此值时自动合并。">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox x:Name="TxtAutoMinSavings" Style="{StaticResource Input.Num}" Width="84" Height="32"
+                                 AutomationProperties.Name="单档最小减面幅度" />
+                        <TextBlock Text="%" Style="{StaticResource Text.Small}" MinWidth="16" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </settings:SettingRow>
+
+                <settings:SettingRow Title="并行减面进程" Margin="0,12,0,0"
+                                     Hint="填 0 按硬件与任务数自动分配。">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox x:Name="TxtWorkers" Style="{StaticResource Input.Num}" Width="84" Height="32" />
+                        <TextBlock Text="个" Style="{StaticResource Text.Small}" MinWidth="16" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </settings:SettingRow>
+            </StackPanel>
+        </Border>
     </StackPanel>
 
 </settings:SettingsPageBase>

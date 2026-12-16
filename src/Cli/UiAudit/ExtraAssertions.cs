@@ -34,6 +34,7 @@ namespace LodStudio.Cli.UiAudit
             DialogButtonsVisible(s, report);
             LogCountText(s, report);
             LogBodyText(s, report);
+            LongLogMessage(s, report);
             QueueRowText(s, report);
             MaxLevelScroll(s, report);
             SearchClearButton(s, report);
@@ -277,6 +278,48 @@ namespace LodStudio.Cli.UiAudit
             report.Check("日志正文在界面上可见（LogLineVm.Text 绑定生效）", body >= 3,
                 "渲染出正文的文本块 " + body + " 个 / 日志 " + lines + " 行" +
                 (sample.Length > 0 ? "，示例=\"" + Clip(sample) + "\"" : "，正文文本块为空（绑定失败）"));
+        }
+
+        private static void LongLogMessage(ShellAuditSession s, AuditReport report)
+        {
+            s.ResetToRestState();
+            s.Win.TestSetLogExpanded(true);
+            string message = @"读取模型失败 E:\项目\模型\" + new string('A', 2200) + ".glb\n详细错误信息：无法读取模型。";
+            var list = (ListBox)s.Named("LogList");
+            foreach (var size in new[] { (W: 1320.0, H: 860.0), (W: 960.0, H: 550.0) })
+            {
+                s.SetSize(size.W, size.H);
+                s.Vm.Log.Clear();
+                s.Vm.Log.AutoFollow = true;
+                s.Vm.Log.Append(LogLevel.Info, "开始校验");
+                s.Vm.Log.Append(LogLevel.Error, message);
+                UiPump.For(300);
+
+                var scroll = UiTree.Find<ScrollViewer>(list);
+                var viewport = UiTree.Find<ScrollContentPresenter>(scroll);
+                var row = list.ItemContainerGenerator.ContainerFromIndex(1) as ListBoxItem;
+                var texts = new List<TextBlock>();
+                UiTree.CollectAll(row, texts);
+                var body = texts.Find(t => t.Text == message);
+                var bodyBounds = UiTree.Slot(body, scroll);
+                var viewportBounds = UiTree.Slot(viewport, scroll);
+                bool wraps = !bodyBounds.IsEmpty && !viewportBounds.IsEmpty &&
+                    bodyBounds.Left >= viewportBounds.Left - 1 && bodyBounds.Right <= viewportBounds.Right + 1 &&
+                    bodyBounds.Height > viewportBounds.Height && body.TextTrimming == TextTrimming.None;
+                bool followsTail = scroll != null && scroll.ScrollableHeight > 1 &&
+                    scroll.VerticalOffset >= scroll.ScrollableHeight - 1 && !bodyBounds.IsEmpty &&
+                    bodyBounds.Bottom <= viewportBounds.Bottom + 1;
+                report.Check("长日志换行且末尾可见 · " + size.W + "×" + size.H,
+                    wraps && followsTail, "正文=" + UiTree.RectText(bodyBounds) + "，视口=" + UiTree.RectText(viewportBounds) +
+                    "，滚动位置=" + Num(scroll?.VerticalOffset ?? -1) + "，跟随=" + s.Vm.Log.AutoFollow);
+
+                if (scroll == null) continue;
+                scroll.ScrollToVerticalOffset(scroll.ScrollableHeight / 2);
+                UiPump.Frames(3);
+                report.Check("视口可滚动查看单条长日志 · " + size.W + "×" + size.H,
+                    scroll.VerticalOffset > 1 && scroll.VerticalOffset < scroll.ScrollableHeight - 1 && !s.Vm.Log.AutoFollow,
+                    "滚动位置=" + Num(scroll.VerticalOffset) + "，范围=" + Num(scroll.ScrollableHeight));
+            }
         }
 
         /// <summary>队列行的名称/类型文本必须真的渲染出来（同样的绑定失败会静默成空白）。</summary>

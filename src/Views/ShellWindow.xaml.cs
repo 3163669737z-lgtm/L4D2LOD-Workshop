@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -18,13 +19,11 @@ using LodStudio.Controls;
 using LodStudio.Engine;
 using LodStudio.Services;
 using LodStudio.ViewModels;
-using LodStudio.Views.Pages;
 
 namespace LodStudio.Views
 {
     /// <summary>
-    /// 主窗口：标题栏、工作室导航、四个页面，以及共用的 HUD、拖放和对话框。
-    /// 视图职责：布局与交互；所有业务状态在 ShellViewModel 里。
+    /// 主窗口：纯粹双面板空间工作台 + 底部全宽指令坞（右上角快捷设置窗口入口）。
     /// </summary>
     public partial class ShellWindow : Window, IShellInteraction
     {
@@ -36,14 +35,8 @@ namespace LodStudio.Views
         private ScrollViewer _logScroll;
         private bool _logFollowQueued;
         private bool _atelierLoaded;
-        private int _currentMainPage;
-        private int _lastWakePrismAccent;
-        private readonly FrameworkElement[] _mainPages;
-        private readonly Button[] _navButtons;
-        private readonly DispatcherTimer _wakeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(780) };
         private readonly (FrameworkElement Element, double OffsetX, double OffsetY, int DelayMs)[] _entranceSequence;
 
-        private ContextMenu _openMenu;
         private string _lastFolderPickDir;
         private SettingsWindow _settingsWindow;
         private bool _syncingPreset;
@@ -54,17 +47,13 @@ namespace LodStudio.Views
         {
             Engine.PerfTrace.Mark("shell-ctor-start");
             InitializeComponent();
-            _mainPages = new FrameworkElement[] { PageWorkbench, StrategyView, ToolkitView, PrismView };
-            _navButtons = new[] { BtnNavWorkbench, BtnNavStrategy, BtnNavToolkit, BtnNavPrism };
-            _wakeTimer.Tick += (s, e) => StopGlobalWakeSweep();
             _entranceSequence = new (FrameworkElement, double, double, int)[]
             {
-                (CaptionBar, 0, -6, 0),
-                (NavRail, -10, 0, 40),
-                (QueueCard, -10, 6, 72),
-                (LodCard, 10, 7, 120),
-                (LogCard, -7, 8, 156),
-                (HudCard, 0, 9, 192)
+                (CaptionBar, 0, -4, 0),
+                (QueueCard, -6, 4, 24),
+                (LodCard, 6, 4, 48),
+                (LogCard, 0, 5, 68),
+                (HudCard, 0, 6, 84)
             };
             Engine.PerfTrace.Mark("shell-xaml");
             try
@@ -76,14 +65,10 @@ namespace LodStudio.Views
             _settings = SettingsStore.Load();
             UiMotion.SetPrismAccent(_settings.PrismAccent);
             UiMotion.SetMotionTier(_settings.Animations ? _settings.MotionTier : 0);
-            _lastWakePrismAccent = _settings.PrismAccent;
             Engine.PerfTrace.Mark("shell-settings");
             _vm = new ShellViewModel(_settings, this);
             Engine.PerfTrace.Mark("shell-vm");
             DataContext = _vm;
-            StrategyView.Attach(_vm, OnStudioSettingSaved, TriggerGlobalWakeSweep);
-            ToolkitView.Attach(_vm, OnStudioSettingSaved, TriggerGlobalWakeSweep);
-            PrismView.Attach(_vm, OnStudioSettingSaved, TriggerGlobalWakeSweep);
 
             SetupSegments();
             SetupPresets();
@@ -100,21 +85,15 @@ namespace LodStudio.Views
             WindowGlass.Attach(this);
             if (fitWorkArea) WindowWorkArea.Track(this);
             RootBorder.SizeChanged += OnWorkspaceSizeChanged;
-            NavTrack.SizeChanged += (s, e) => AlignNavIndicator(false);
             Closing += OnClosing;
             StateChanged += OnStateChanged;
             if (fitWorkArea && WindowState == WindowState.Maximized) OnStateChanged(this, EventArgs.Empty);
             PreviewKeyDown += OnWindowPreviewKeyDown;
             PreviewMouseDown += OnWindowPreviewMouseDownForSearch;
 
-            // 玻璃卡片指针跟随高光 + 模态对话框背景毛玻璃动态虚化
-            UiMotion.AttachCardSpotlight(QueueCard, QueueSpotlight, () => AtelierMotionEnabled);
-            UiMotion.AttachCardSpotlight(LodCard, LodSpotlight, () => AtelierMotionEnabled);
-            UiMotion.AttachCardSpotlight(LogCard, LogSpotlight, () => AtelierMotionEnabled);
-            UiMotion.AttachCardSpotlight(HudCard, HudSpotlight, () => AtelierMotionEnabled);
-            AttachPrismOptics();
+            AttachMicroMotion();
             Dialogs.OpenStateChanged += (s, open) =>
-                UiMotion.AnimateBackdropBlur(RootBorder, open ? 6.0 : 0.0, AnimationsEnabled, 180);
+                UiMotion.AnimateBackdropBlur(RootBorder, open ? 5.0 : 0.0, AnimationsEnabled, 150);
 
             DragEnter += OnDragEnterWindow;
             DragOver += OnDragOverWindow;
@@ -139,15 +118,11 @@ namespace LodStudio.Views
                 ThemeService.ThemeChanged += OnThemeChanged;
                 SystemParameters.StaticPropertyChanged += OnMotionPreferenceChanged;
                 UiMotion.AmbientSuppressionChanged += OnAmbientSuppressionChanged;
-                UiMotion.TransitionStarted += OnTransitionStarted;
                 UiMotion.PlayWindowEntrance(_entranceSequence, AtelierMotionEnabled);
-                UiMotion.PlayBrandSheen(BrandSheen, AtelierMotionEnabled);
-                AlignNavIndicator(false);
                 SyncAtelierMotion();
             }
             try
             {
-                // 第一帧渲染完成（用于验收冷启动时间）
                 EventHandler once = null;
                 once = delegate
                 {
@@ -173,33 +148,16 @@ namespace LodStudio.Views
             ThemeService.ThemeChanged -= OnThemeChanged;
             SystemParameters.StaticPropertyChanged -= OnMotionPreferenceChanged;
             UiMotion.AmbientSuppressionChanged -= OnAmbientSuppressionChanged;
-            UiMotion.TransitionStarted -= OnTransitionStarted;
             SyncAtelierMotion();
         }
 
         private bool AtelierMotionEnabled => AnimationsEnabled && _settings.MotionTier > 0 && !UiMotion.SuppressContinuousAmbient;
 
-        private void AttachPrismOptics()
+        private void AttachMicroMotion()
         {
-            Func<bool> prismEffectsEnabled = () => AtelierMotionEnabled && _settings.MotionTier >= 2;
-            foreach (var (card, rim, ripple) in new[]
-            {
-                (QueueCard, QueueRim, QueueRipple),
-                (LodCard, LodRim, LodRipple),
-                (LogCard, LogRim, LogRipple),
-                (HudCard, HudRim, HudRipple),
-                (NavRail, NavRailRim, NavRailRipple)
-            })
-            {
-                PrismRimOverlay.Attach(card, rim, prismEffectsEnabled);
-                PrismRippleLayer.AttachClickRipple(card, ripple, prismEffectsEnabled);
-            }
-
             Func<bool> microMotionEnabled = () => AtelierMotionEnabled;
-            UiMotion.AttachIconMicroMotion(BtnNavWorkbench, NavIcon0, "lift", microMotionEnabled);
-            UiMotion.AttachIconMicroMotion(BtnNavStrategy, NavIcon1, "gear", microMotionEnabled);
-            UiMotion.AttachIconMicroMotion(BtnNavToolkit, NavIcon2, "tilt", microMotionEnabled);
-            UiMotion.AttachIconMicroMotion(BtnNavPrism, NavIcon3, "pulse", microMotionEnabled);
+            UiMotion.AttachIconMicroMotion(BtnSettings, SettingsIcon, "gear", microMotionEnabled);
+            UiMotion.AttachIconMicroMotion(BtnAdvanced, AdvancedIcon, "gear", microMotionEnabled);
             UiMotion.AttachIconMicroMotion(BtnTheme, BtnTheme.Content as Icon, "pulse", microMotionEnabled);
             UiMotion.AttachIconMicroMotion(BtnEnv, EnvIcon, "tilt", microMotionEnabled);
         }
@@ -209,60 +167,15 @@ namespace LodStudio.Views
             UiMotion.SetMotionTier(_settings.Animations ? _settings.MotionTier : 0);
             UiMotion.SetPrismAccent(_settings.PrismAccent);
             bool enabled = _atelierLoaded && AtelierMotionEnabled;
-            bool emptyWorkbench = _currentMainPage == 0 && _vm.Queue.IsEmpty && !_vm.IsPlanVisible;
-            bool opticsEnabled = enabled && _settings.MotionTier >= 2;
-            EmptyJewelGlint.Active = opticsEnabled && emptyWorkbench;
-            if (!opticsEnabled) StopGlobalWakeSweep();
-            UiMotion.SetAmbientAurora(opticsEnabled, AuroraOrb1, AuroraOrb2, AuroraOrb3, AuroraOrb4);
-            UiMotion.SetOrbitalEmblemActive(opticsEnabled && emptyWorkbench,
-                EmptyOuterRing, EmptyInnerRing, EmptyHexRing, EmptyJewelBox);
 
             bool hudActive = _atelierLoaded && (_vm.IsRunning || _vm.IsBusy);
             UiMotion.SetDualPulseActive(StatusPulseRing, StatusPulseRing2, hudActive, enabled);
-            UiMotion.AnimateOpacity(HudActiveGlowBorder, hudActive ? 1 : 0, enabled);
 
             if (!enabled)
             {
                 UiMotion.PlayWindowEntrance(_entranceSequence, false);
                 UiMotion.PlayReadoutPop(HudReadoutMain, false);
-                UiMotion.PlayBrandSheen(BrandSheen, false);
             }
-        }
-
-        private void TriggerGlobalWakeSweep() => TriggerGlobalWakeSweep(pageChanged: false);
-
-        private void TriggerGlobalWakeSweep(bool pageChanged)
-        {
-            // 光效试验台也会调用此回调。只有切换页面或配色时才扫过整个窗口。
-            int accent = _settings.PrismAccent;
-            bool accentChanged = accent != _lastWakePrismAccent;
-            _lastWakePrismAccent = accent;
-            if ((!pageChanged && !accentChanged) || !_atelierLoaded || !AtelierMotionEnabled || _settings.MotionTier < 2)
-                return;
-
-            GlobalWakeGlint.Active = true;
-            GlobalWakeGlint.TriggerWakeSweep();
-            _wakeTimer.Stop();
-            _wakeTimer.Start();
-        }
-
-        private void OnTransitionStarted(object sender, bool isSubPage)
-        {
-            if (isSubPage && Dispatcher.CheckAccess() &&
-                sender is DependencyObject page && Window.GetWindow(page) == this)
-                StopGlobalWakeSweep();
-        }
-
-        private void StopGlobalWakeSweep()
-        {
-            _wakeTimer.Stop();
-            GlobalWakeGlint.Active = false;
-        }
-
-        private void OnStudioSettingSaved(bool warn)
-        {
-            SyncAtelierMotion();
-            if (warn) ShowToast("设置已保存", "生成前可以先预览，确认写入结果符合预期。", ToastTone.Warn);
         }
 
         private void OnThemeChanged(object sender, EventArgs e)
@@ -292,27 +205,22 @@ namespace LodStudio.Views
                 if (e.PropertyName == nameof(_vm.IsPlanVisible))
                 {
                     if (_vm.IsPlanVisible)
-                        UiMotion.PlayViewEnter(PlanOverlay, AnimationsEnabled, 18, 0, 240);
+                        UiMotion.PlayViewEnter(PlanOverlay, AnimationsEnabled, 8, 0, 115);
                     else
-                        UiMotion.PlayViewEnter(QueuePane, AnimationsEnabled, -18, 0, 240);
+                        UiMotion.PlayViewEnter(QueuePane, AnimationsEnabled, -8, 0, 115);
                     if (_atelierLoaded) SyncAtelierMotion();
                 }
-                // OnSettingsChanged always refreshes AutoBudgetHint, even for an animation-only change.
                 if (_atelierLoaded && (e.PropertyName == nameof(_vm.IsRunning) || e.PropertyName == nameof(_vm.IsBusy) ||
                     e.PropertyName == nameof(_vm.AutoBudgetHint)))
                     SyncAtelierMotion();
                 if (_atelierLoaded && e.PropertyName == nameof(_vm.ReadoutMainText))
                     UiMotion.PlayReadoutPop(HudReadoutMain, AtelierMotionEnabled);
-                if (e.PropertyName == nameof(_vm.ProgressVisible) || e.PropertyName == nameof(_vm.ProgressValue) ||
-                    e.PropertyName == nameof(_vm.IsRunning))
-                    SyncHudLiquidLevel();
             };
             _vm.Queue.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(_vm.Queue.CountAll))
+                if (e.PropertyName == nameof(_vm.Queue.CountAll) || e.PropertyName == nameof(_vm.Queue.HasItems))
                 {
                     UpdateFilterItems();
-                    SyncHudLiquidLevel();
                 }
                 if (e.PropertyName == nameof(_vm.Queue.FilterIndex)) SegFilter.SelectedIndex = _vm.Queue.FilterIndex;
                 if (_atelierLoaded && e.PropertyName == nameof(_vm.Queue.IsEmpty)) SyncAtelierMotion();
@@ -322,55 +230,6 @@ namespace LodStudio.Views
             {
                 if (e.PropertyName == nameof(_vm.Log.Filter)) SegLogFilter.SelectedIndex = _vm.Log.Filter;
             };
-            SyncHudLiquidLevel();
-        }
-
-        private void SyncHudLiquidLevel() => HudLiquidVial.Level = _vm.ProgressVisible
-            ? Math.Max(0.08, _vm.ProgressValue)
-            : (_vm.Queue.HasItems ? 0.28 : 0.14);
-
-        private void OnMainNavClick(object sender, RoutedEventArgs e) =>
-            SelectMainPage(Array.IndexOf(_navButtons, (Button)sender));
-
-        public void SelectMainPage(int index, int subPageIndex = -1, bool animate = true)
-        {
-            index = Math.Max(0, Math.Min(_mainPages.Length - 1, index));
-            int direction = index - _currentMainPage;
-            var targetPage = _mainPages[index];
-            if (direction != 0)
-            {
-                _mainPages[_currentMainPage].Visibility = Visibility.Collapsed;
-                _currentMainPage = index;
-                targetPage.Visibility = Visibility.Visible;
-            }
-
-            for (int i = 0; i < _navButtons.Length; i++)
-                _navButtons[i].Tag = i == index ? "Selected" : null;
-            AlignNavIndicator(animate && direction != 0);
-
-            if (targetPage is StudioPageBase studioPage)
-            {
-                studioPage.SyncFromSettings();
-                if (subPageIndex >= 0) studioPage.SelectSubPage(subPageIndex, false);
-            }
-
-            if (!animate) StopGlobalWakeSweep();
-            if (direction != 0 || !animate)
-                UiMotion.PlayPageTransition(targetPage, direction, animate && AtelierMotionEnabled, _settings.MotionTier);
-            if (direction != 0 && animate) TriggerGlobalWakeSweep(pageChanged: true);
-
-            SyncAtelierMotion();
-        }
-
-        private void AlignNavIndicator(bool animate)
-        {
-            var selected = _navButtons[_currentMainPage];
-            if (selected.ActualHeight <= 0) return;
-
-            const double targetHeight = 22;
-            double targetY = selected.TranslatePoint(new Point(0, 0), NavTrack).Y + (selected.ActualHeight - targetHeight) / 2;
-            UiMotion.GlideNavIndicator(NavActiveIndicator, targetY, targetHeight,
-                animate && AtelierMotionEnabled && _settings.MotionTier > 0);
         }
 
         private void ApplyWindowGeometry()
@@ -400,39 +259,32 @@ namespace LodStudio.Views
             {
                 double width = e.NewSize.Width;
                 double windowWidth = ActualWidth > 0 ? ActualWidth : width;
-                bool compact = windowWidth < 1100;
-                double navOuterWidth = compact ? 56 : 162;
-                NavRailColumn.Width = new GridLength(navOuterWidth);
-                NavRail.Margin = compact ? new Thickness(12, 10, 0, 10) : new Thickness(18, 12, 0, 12);
-                PageStack.Margin = compact ? new Thickness(10, 10, 12, 10) : new Thickness(14, 12, 18, 12);
-                Visibility navTextVisibility = compact ? Visibility.Collapsed : Visibility.Visible;
-                NavRailEyebrow.Visibility = NavThemePill.Visibility = navTextVisibility;
-                NavLabel0.Visibility = NavLabel1.Visibility = NavLabel2.Visibility = NavLabel3.Visibility = navTextVisibility;
-                foreach (var button in _navButtons)
-                {
-                    button.HorizontalContentAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-                    button.Padding = compact ? new Thickness(0) : new Thickness(12, 0, 12, 0);
-                }
-                HudLiquidVial.Visibility = windowWidth < 1060 ? Visibility.Collapsed : Visibility.Visible;
+                bool compact = windowWidth < 1080;
+
+                // Adapt top titlebar items cleanly for compact widths (down to 960px)
+                BrandVersionPill.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                PageStack.Margin = compact ? new Thickness(12, 12, 12, 12) : new Thickness(16, 16, 16, 16);
 
                 double outerPadding = PageStack.Margin.Left + PageStack.Margin.Right;
-                double workbenchWidth = Math.Max(420, width - navOuterWidth - outerPadding);
-                double planWidth = Math.Max(318, Math.Min(400, workbenchWidth * 0.365));
+                double workbenchWidth = Math.Max(480, width - outerPadding);
+                double planWidth = Math.Max(340, Math.Min(428, workbenchWidth * 0.345));
                 PlanColumn.Width = new GridLength(planWidth);
-                LodLatinTag.Visibility = planWidth >= 360 ? Visibility.Visible : Visibility.Collapsed;
-                CmbPreset.Width = planWidth < 350 ? 128 : 148;
+                CmbPreset.Width = planWidth < 368 ? 124 : 138;
                 Toasts.Width = Math.Min(360, planWidth - 8);
-                double queueWidth = workbenchWidth - planWidth - 14;
-                bool stackSearch = queueWidth < 610;
+
+                double queueWidth = workbenchWidth - planWidth - 16;
+                bool stackSearch = queueWidth < 590;
                 Grid.SetRow(SearchBox, stackSearch ? 1 : 0);
                 Grid.SetColumn(SearchBox, stackSearch ? 0 : 1);
                 Grid.SetColumnSpan(SearchBox, stackSearch ? 2 : 1);
                 SearchBox.HorizontalAlignment = stackSearch ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
-                SearchBox.Margin = stackSearch ? new Thickness(0, 0, 0, 8) : new Thickness(12, 0, 0, 0);
-                SearchBox.Width = stackSearch ? double.NaN : 204;
-                SearchBox.MaxWidth = double.PositiveInfinity;
+                SearchBox.Margin = stackSearch ? new Thickness(0, 2, 0, 10) : new Thickness(10, 0, 0, 0);
+                SearchBox.Width = stackSearch ? double.NaN : 206;
             }
-            if (e.HeightChanged && _vm.IsLogExpanded) ApplyLogExpanded(true, false);
+            if (e.HeightChanged)
+            {
+                if (_vm.IsLogExpanded) ApplyLogExpanded(true, false);
+            }
         }
 
         private void SaveWindowGeometry()
@@ -505,7 +357,6 @@ namespace LodStudio.Views
             {
                 if (WindowState == WindowState.Maximized)
                 {
-                    // WindowChrome 最大化时去掉边框并让内容贴合工作区，避免超出屏幕
                     RootBorder.BorderThickness = new Thickness(0);
                     RootBorder.Margin = new Thickness(0);
                     var icon = BtnMax.Content as Icon;
@@ -539,12 +390,13 @@ namespace LodStudio.Views
                 FollowLog();
             };
 
+            int writeMode = Math.Max(0, Math.Min(1, _vm.LodPlan.WriteMode));
+            if (_vm.LodPlan.WriteMode > 1) _vm.LodPlan.WriteMode = writeMode;
             SegWriteMode.SetItems(new List<SegOption>
             {
-                new SegOption("原 QC"),
-                new SegOption("独立 _LOD.qc"),
-                new SegOption("仅合集")
-            }, _vm.LodPlan.WriteMode);
+                new SegOption("原文件"),
+                new SegOption("独立文件")
+            }, writeMode);
             SegWriteMode.SelectedIndexChanged += (s, e) =>
             {
                 if (SegWriteMode.SelectedIndex != _vm.LodPlan.WriteMode)
@@ -572,7 +424,6 @@ namespace LodStudio.Views
             SyncPresetCombo();
         }
 
-        /// <summary>把 ViewModel 的预设选择同步到 ComboBox（不触发生效逻辑）。</summary>
         private void SyncPresetCombo()
         {
             try
@@ -604,13 +455,13 @@ namespace LodStudio.Views
                 if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(_vm.LodPlan.SelectedPresetIndex))
                     Dispatcher.BeginInvoke(new Action(SyncPresetCombo));
                 if (e.PropertyName == nameof(_vm.LodPlan.WriteMode))
-                    SegWriteMode.SelectedIndex = _vm.LodPlan.WriteMode;
+                    SegWriteMode.SelectedIndex = Math.Max(0, Math.Min(1, _vm.LodPlan.WriteMode));
                 if (e.PropertyName == nameof(_vm.LodPlan.IsAutomatic))
                 {
                     if (_vm.LodPlan.IsAutomatic)
-                        UiMotion.PlayViewEnter(AutomaticHint, AnimationsEnabled, 0, 12, 220);
+                        UiMotion.PlayViewEnter(AutomaticHint, AnimationsEnabled, 0, 6, 115);
                     else
-                        UiMotion.PlayViewEnter(LodTableHost, AnimationsEnabled, 0, 12, 220);
+                        UiMotion.PlayViewEnter(LodTableHost, AnimationsEnabled, 0, 6, 115);
                 }
             };
         }
@@ -624,13 +475,13 @@ namespace LodStudio.Views
 
         private void ApplyLogExpanded(bool expanded, bool animate)
         {
-            double target = expanded ? Math.Min(240, Math.Max(108, (RootBorder.ActualHeight - 200) * 0.34)) : 46;
-            double from = LogCard.ActualHeight > 0 ? LogCard.ActualHeight : 46;
+            double target = expanded ? Math.Min(232, Math.Max(108, (RootBorder.ActualHeight - 190) * 0.34)) : 42;
+            double from = LogCard.ActualHeight > 0 ? LogCard.ActualHeight : 42;
             UiMotion.CancelMotion(BtnToggleLog);
             LogCard.BeginAnimation(HeightProperty, null);
             LogCard.Height = target;
             bool useMotion = animate && AtelierMotionEnabled;
-            UiMotion.AnimateRotate(LogChevron, expanded ? 180 : 0, useMotion, 220);
+            UiMotion.AnimateRotate(LogChevron, expanded ? 180 : 0, useMotion, 120);
             if (!expanded && LogBody.IsKeyboardFocusWithin) BtnToggleLog.Focus();
             if (expanded) LogBody.Visibility = Visibility.Visible;
 
@@ -641,7 +492,7 @@ namespace LodStudio.Views
                 return;
             }
 
-            var anim = UiMotion.WithRefreshFrameRate(new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(220))
+            var anim = UiMotion.WithRefreshFrameRate(new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(125))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
                 FillBehavior = FillBehavior.Stop
@@ -653,7 +504,7 @@ namespace LodStudio.Views
             });
             LogCard.BeginAnimation(HeightProperty, anim);
             if (expanded)
-                UiMotion.PlayViewEnter(LogBody, AnimationsEnabled, 0, 8, 200);
+                UiMotion.PlayViewEnter(LogBody, AnimationsEnabled, 0, 5, 105);
             FollowLog();
         }
 
@@ -671,14 +522,19 @@ namespace LodStudio.Views
                     if (_logScroll != null) _logScroll.ScrollChanged += OnLogScrollChanged;
                 }
                 if (_vm.Log.AutoFollow && LogList.Items.Count > 0)
-                    LogList.ScrollIntoView(LogList.Items[LogList.Items.Count - 1]);
+                    _logScroll?.ScrollToEnd();
             }));
         }
 
         private void OnLogScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            if (e.VerticalChange == 0 || e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0) return;
-            _vm.Log.AutoFollow = _logScroll.VerticalOffset >= _logScroll.ScrollableHeight - 0.5;
+            bool atEnd = _logScroll.VerticalOffset >= _logScroll.ScrollableHeight - 0.5;
+            if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0)
+            {
+                if (_vm.Log.AutoFollow && !atEnd) FollowLog();
+                return;
+            }
+            if (e.VerticalChange != 0 && (atEnd || !_logFollowQueued)) _vm.Log.AutoFollow = atEnd;
         }
 
         private void OnResumeFollowClick(object sender, RoutedEventArgs e)
@@ -693,7 +549,6 @@ namespace LodStudio.Views
 
         private void OnOpenErrorLogClick(object sender, RoutedEventArgs e)
         {
-            if (_currentMainPage != 0) SelectMainPage(0);
             SegLogFilter.SelectedIndex = 1;
             _vm.IsLogExpanded = true;
             _vm.Log.AutoFollow = true;
@@ -797,32 +652,22 @@ namespace LodStudio.Views
 
         // ═══════════════════ 导入 / 计划 / LOD 面板 ═══════════════════
 
-        private void OnImportMenuClick(object sender, RoutedEventArgs e)
-        {
-            var menu = NewMenu();
-            AddImportMenuItems(menu);
-            menu.PlacementTarget = BtnImport;
-            menu.Placement = PlacementMode.Bottom;
-            menu.IsOpen = true;
-        }
-
         private void AddImportMenuItems(ContextMenu menu)
         {
             menu.Items.Add(NewMenuItem("导入文件夹…", IconKind.Folder, "Ctrl+Shift+O", OnImportFolderClick, _vm.CanEdit));
             menu.Items.Add(NewMenuItem("导入文件…", IconKind.File, "Ctrl+O", OnImportFilesClick, _vm.CanEdit));
         }
 
-        // 用 BeginInvoke 推迟到按钮完成"按下/抬起"状态处理之后再弹模态窗口，
-        // 否则系统文件对话框的模态循环会让按钮的 IsPressed 卡住（关闭后仍显示内凹）。
         private void OnImportFolderClick(object sender, RoutedEventArgs e)
         {
-            Dispatcher.BeginInvoke(new Action(() => _vm.Commands.AddFolder.Execute(null)), System.Windows.Threading.DispatcherPriority.Input);
+            Dispatcher.BeginInvoke(new Action(() => _vm.Commands.AddFolder.Execute(null)), DispatcherPriority.Input);
         }
 
         private void OnImportFilesClick(object sender, RoutedEventArgs e)
         {
-            Dispatcher.BeginInvoke(new Action(() => _vm.Commands.AddFiles.Execute(null)), System.Windows.Threading.DispatcherPriority.Input);
+            Dispatcher.BeginInvoke(new Action(() => _vm.Commands.AddFiles.Execute(null)), DispatcherPriority.Input);
         }
+
         private void OnClearSearchClick(object sender, RoutedEventArgs e)
         {
             ClearSearch();
@@ -844,7 +689,6 @@ namespace LodStudio.Views
 
         private async void OnPreviewClick(object sender, RoutedEventArgs e)
         {
-            if (_currentMainPage != 0) SelectMainPage(0, -1, true);
             await _vm.PreviewPlanAsync();
             if (FocusWasOnOperation()) (BtnClosePlan.IsVisible ? BtnClosePlan : BtnPreview).Focus();
         }
@@ -854,7 +698,6 @@ namespace LodStudio.Views
         private async Task StartFromShellAsync()
         {
             if (!_vm.CanStart) return;
-            if (_currentMainPage != 0) SelectMainPage(0, -1, true);
             await _vm.StartRunAsync();
             if (!FocusWasOnOperation()) return;
             if (BtnStart.IsEnabled) BtnStart.Focus();
@@ -869,15 +712,16 @@ namespace LodStudio.Views
             return focus == null || ReferenceEquals(focus, this) || !focus.IsVisible || !focus.IsEnabled ||
                    ReferenceEquals(focus, BtnStop);
         }
+
         private void OnStopClick(object sender, RoutedEventArgs e) { _vm.Commands.Stop.Execute(null); }
         private void OnOpenReportClick(object sender, RoutedEventArgs e) { _vm.Commands.OpenReport.Execute(null); }
         private void OnOpenFolderClick(object sender, RoutedEventArgs e) { _vm.Commands.OpenFolder.Execute(null); }
         private void OnRestorePresetClick(object sender, RoutedEventArgs e) { _vm.Commands.RestorePreset.Execute(null); }
         private void OnAddLevelClick(object sender, RoutedEventArgs e) { _vm.Commands.AddLevel.Execute(null); }
-        private void OnAdvancedClick(object sender, RoutedEventArgs e) => SelectMainPage(1, 0, true);
-        private void OnEnvClick(object sender, RoutedEventArgs e) => SelectMainPage(2, 1, true);
+        private void OnSettingsClick(object sender, RoutedEventArgs e) => OpenSettings(-1);
+        private void OnAdvancedClick(object sender, RoutedEventArgs e) => OpenSettings(2);
+        private void OnEnvClick(object sender, RoutedEventArgs e) => OpenSettings(4);
 
-        // ── LOD 级别数字框：输入即生效、失焦整理格式、Enter 结束输入 ──
         private void OnLevelNumberGotFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             var box = sender as TextBox;
@@ -905,6 +749,7 @@ namespace LodStudio.Views
             if (level == null) return;
             try { _vm.LodPlan.NormalizeLevelText(level.Number - 1); } catch { }
         }
+
         private void OnClosePlanClick(object sender, RoutedEventArgs e)
         {
             _vm.ClosePlan();
@@ -935,7 +780,7 @@ namespace LodStudio.Views
             FocusLodLevel(Math.Min(lv.Number - 1, _vm.LodPlan.Count - 1));
         }
 
-        // ═══════════════════ 标题栏 / 菜单 / 主题 ═══════════════════
+        // ═══════════════════ 标题栏 / 精简全局菜单 / 主题 ═══════════════════
 
         private void OnMinClick(object sender, RoutedEventArgs e) { WindowState = WindowState.Minimized; }
 
@@ -958,25 +803,10 @@ namespace LodStudio.Views
             {
                 bool dark = ThemeService.Current == ThemeKind.Dark;
                 (BtnTheme.Content as Icon).Kind = dark ? IconKind.Sun : IconKind.Moon;
-                NavThemeText.Text = dark ? "深色主题" : "浅色主题";
             }
             catch { }
         }
 
-        private void OnMenuClick(object sender, RoutedEventArgs e)
-        {
-
-            // 键盘（空格/回车）激活按钮时走这里；鼠标点击在 OnWindowPreviewMouseDown 里统一处理
-            ToggleMainMenu();
-        }
-
-        private void ToggleMainMenu()
-        {
-            if (_openMenu != null && _openMenu.IsOpen) { _openMenu.IsOpen = false; return; }
-            ShowMainMenu();
-        }
-
-        /// <summary>点列表空白处：取消当前所有选中行。</summary>
         private void OnQueueListPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             try
@@ -987,7 +817,6 @@ namespace LodStudio.Views
             catch { }
         }
 
-        /// <summary>点输入框外的空白区域时结束文本编辑。</summary>
         private void OnWindowPreviewMouseDownForSearch(object sender, MouseButtonEventArgs e)
         {
             try
@@ -1004,7 +833,6 @@ namespace LodStudio.Views
             catch { }
         }
 
-        /// <summary>向上找最近的 Border（输入框所在的单元格/搜索框外框），用来判断"点在自己格子里"。</summary>
         private static DependencyObject FindAncestorBorder(DependencyObject node)
         {
             while (node != null)
@@ -1031,94 +859,7 @@ namespace LodStudio.Views
             return false;
         }
 
-        /// <summary>菜单打开时点窗口任意处：关闭菜单（这一下点击被 catcher 吃掉，符合下拉菜单的常规行为）。</summary>
-        private void OnMenuCatcherClick(object sender, MouseButtonEventArgs e)
-        {
-            CloseMainMenu();
-            e.Handled = true;
-        }
-
-        private void CloseMainMenu()
-        {
-            MenuCatcher.Visibility = Visibility.Collapsed;
-            if (_openMenu != null && _openMenu.IsOpen) _openMenu.IsOpen = false;
-            _openMenu = null;
-        }
-
-        private void ShowMainMenu()
-        {
-            if (_openMenu != null) { try { _openMenu.IsOpen = false; } catch { } _openMenu = null; }
-            var menu = NewMenu();
-            AddImportMenuItems(menu);
-            menu.Items.Add(new Separator { Style = (Style)FindResource("Menu.Separator") });
-            menu.Items.Add(NewMenuItem("打开策略中心", IconKind.Settings, "Ctrl+,", (s, e) => SelectMainPage(1, 0)));
-            menu.Items.Add(NewMenuItem("打开维护与环境", IconKind.Shield, "Ctrl+3", (s, e) => SelectMainPage(2, 0)));
-            menu.Items.Add(NewMenuItem("外观与光效设置", IconKind.Sun, "Ctrl+4", (s, e) => SelectMainPage(3, 0)));
-            menu.Items.Add(NewMenuItem("独立设置窗口…", IconKind.Settings, null, (s, e) => OpenSettings(0)));
-            menu.Items.Add(NewMenuItem("运行环境体检…", IconKind.Gauge, null, (s, e) => _vm.Commands.Diagnostics.Execute(null)));
-            menu.Items.Add(new Separator { Style = (Style)FindResource("Menu.Separator") });
-            menu.Items.Add(NewMenuItem("一键还原原始 QC…", IconKind.Refresh, null, async (s, e) =>
-            {
-                CloseMainMenu();
-                await _vm.RestoreQcBackupsAsync();
-            }, _vm.CanEdit));
-            menu.Items.Add(NewMenuItem("清理未引用的旧 LOD 文件…", IconKind.Trash, null, async (s, e) =>
-            {
-                CloseMainMenu();
-                await _vm.CleanOrphanLodFilesAsync();
-            }, _vm.CanEdit));
-            menu.Items.Add(new Separator { Style = (Style)FindResource("Menu.Separator") });
-
-            menu.Items.Add(NewMenuItem("查看使用说明", IconKind.Report, null, (s, e) => _vm.Commands.OpenManual.Execute(null)));
-            menu.Items.Add(NewMenuItem("查看快捷键…", IconKind.Terminal, "F1", (s, e) => _vm.Commands.Help.Execute(null)));
-            menu.Items.Add(NewMenuItem("关于本工具…", IconKind.Info, null, (s, e) => _vm.Commands.About.Execute(null)));
-            menu.Items.Add(new Separator { Style = (Style)FindResource("Menu.Separator") });
-            menu.Items.Add(NewMenuItem("打开设置文件夹", IconKind.Folder, null, (s, e) => RevealInExplorer(AppInfo.SettingsDir)));
-            if (!RuntimeContext.IsAdmin)
-            {
-                menu.Items.Add(new Separator { Style = (Style)FindResource("Menu.Separator") });
-                menu.Items.Add(NewMenuItem("以管理员身份重启", IconKind.Shield, null, (s, e) => RestartAsAdmin()));
-            }
-
-            // 系统不自动关闭（StaysOpen=true），关闭由 catcher / 菜单项 / Esc 统一控制，避免"先关又开"。
-            menu.StaysOpen = true;
-            menu.Closed += delegate
-            {
-                if (ReferenceEquals(_openMenu, menu)) { _openMenu = null; MenuCatcher.Visibility = Visibility.Collapsed; }
-            };
-            menu.PlacementTarget = BtnMenu;
-            menu.Placement = PlacementMode.Bottom;
-            MenuCatcher.Visibility = Visibility.Visible;
-            menu.IsOpen = true;
-            _openMenu = menu;
-        }
-
-        private void RestartAsAdmin()
-        {
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = System.Reflection.Assembly.GetExecutingAssembly().Location,
-                    UseShellExecute = true,
-                    Verb = "runas"
-                };
-                var args = new System.Text.StringBuilder();
-                foreach (var p in Vm.Queue.Items.Take(8)) args.Append('"').Append(p.Path).Append("\" ");
-                psi.Arguments = args.ToString();
-                Process.Start(psi);
-                Close();
-            }
-            catch (Exception ex)
-            {
-                ShowToast("无法以管理员身份重启", ex.Message, ToastTone.Err);
-            }
-        }
-
-        private ContextMenu NewMenu()
-        {
-            return new ContextMenu { Style = (Style)FindResource("Menu.Base") };
-        }
+        private ContextMenu NewMenu() => new ContextMenu { Style = (Style)FindResource("Menu.Base") };
 
         private MenuItem NewMenuItem(string header, IconKind icon, string shortcut, RoutedEventHandler onClick, bool enabled = true)
         {
@@ -1128,21 +869,7 @@ namespace LodStudio.Views
                 IsEnabled = enabled,
                 Style = (Style)FindResource("Menu.Item"),
                 InputGestureText = shortcut,
-                Icon = new Icon { Kind = icon, Size = 16 }
-            };
-            if (onClick != null) item.Click += onClick;
-            return item;
-        }
-
-        private MenuItem NewCheckItem(string header, bool isChecked, RoutedEventHandler onClick)
-        {
-            var item = new MenuItem
-            {
-                Header = header,
-                Style = (Style)FindResource("Menu.Item"),
-                IsCheckable = true,
-                IsChecked = isChecked,
-                StaysOpenOnClick = false
+                Icon = new Icon { Kind = icon, Size = 15 }
             };
             if (onClick != null) item.Click += onClick;
             return item;
@@ -1157,15 +884,15 @@ namespace LodStudio.Views
                 if (DropOverlay.Visibility != Visibility.Visible)
                 {
                     DropOverlay.Visibility = Visibility.Visible;
-                    UiMotion.AnimateBackdropBlur(RootBorder, 7.0, AnimationsEnabled, 160);
-                    UiMotion.PlayViewEnter(DropCard, AnimationsEnabled, 0, 14, 200);
+                    UiMotion.AnimateBackdropBlur(RootBorder, 6.0, AnimationsEnabled, 150);
+                    UiMotion.PlayViewEnter(DropCard, AnimationsEnabled, 0, 6, 110);
                 }
             }
             else if (DropOverlay.Visibility == Visibility.Visible)
             {
                 DropOverlay.Visibility = Visibility.Collapsed;
                 if (!Dialogs.IsOpen)
-                    UiMotion.AnimateBackdropBlur(RootBorder, 0.0, AnimationsEnabled, 160);
+                    UiMotion.AnimateBackdropBlur(RootBorder, 0.0, AnimationsEnabled, 150);
             }
         }
 
@@ -1194,10 +921,7 @@ namespace LodStudio.Views
             e.Handled = true;
         }
 
-        private void OnDragLeaveWindow(object sender, DragEventArgs e)
-        {
-            SetDropOverlayVisible(false);
-        }
+        private void OnDragLeaveWindow(object sender, DragEventArgs e) => SetDropOverlayVisible(false);
 
         private async void OnDropWindow(object sender, DragEventArgs e)
         {
@@ -1228,17 +952,10 @@ namespace LodStudio.Views
             bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
 
-            if (ctrl && e.Key >= Key.D1 && e.Key <= Key.D4)
-            {
-                SelectMainPage(e.Key - Key.D1);
-                e.Handled = true;
-                return;
-            }
             if (e.Key == Key.F5) { e.Handled = true; await StartFromShellAsync(); return; }
             if (e.Key == Key.F1) { e.Handled = true; await _vm.ShowShortcutHelpAsync(); return; }
             if (e.Key == Key.Escape)
             {
-                if (_openMenu != null && _openMenu.IsOpen) { CloseMainMenu(); e.Handled = true; return; }
                 if (!_vm.CanEdit) { e.Handled = true; await _vm.StopAsync(); return; }
                 if (Keyboard.FocusedElement is TextBox number && number.Tag is LodLevelVm && !_vm.LodPlan.IsValid)
                 {
@@ -1260,16 +977,11 @@ namespace LodStudio.Views
             if (ctrl && e.Key == Key.F) { FocusSearch(); e.Handled = true; return; }
             if (ctrl && e.Key == Key.L)
             {
-                if (_currentMainPage != 0)
-                {
-                    SelectMainPage(0);
-                    _vm.IsLogExpanded = true;
-                }
-                else _vm.IsLogExpanded = !_vm.IsLogExpanded;
+                _vm.IsLogExpanded = !_vm.IsLogExpanded;
                 e.Handled = true;
                 return;
             }
-            if (ctrl && e.Key == Key.OemComma) { SelectMainPage(1, 0, true); e.Handled = true; return; }
+            if (ctrl && e.Key == Key.OemComma) { OpenSettings(-1); e.Handled = true; return; }
             if (e.Key == Key.Enter && TxtSearch.IsKeyboardFocusWithin)
             {
                 TxtSearch.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
@@ -1288,7 +1000,6 @@ namespace LodStudio.Views
 
         public void FocusSearch()
         {
-            if (_currentMainPage != 0) SelectMainPage(0);
             if (_vm.IsPlanVisible) _vm.ClosePlan();
             if (!TxtSearch.IsVisible) { if (!_vm.IsPlanVisible) FocusQueue(); return; }
             TxtSearch.Focus();
@@ -1329,15 +1040,10 @@ namespace LodStudio.Views
             });
         }
 
-        public Task ShowInfoAsync(string title, string message, string detail)
-        {
-            return Dialogs.ShowInfoAsync(new DialogOptions { Title = title, Message = message, Detail = detail });
-        }
+        public Task ShowInfoAsync(string title, string message, string detail) =>
+            Dialogs.ShowInfoAsync(new DialogOptions { Title = title, Message = message, Detail = detail });
 
-        public void ShowToast(string title, string subtitle, ToastTone tone)
-        {
-            Toasts.Show(title, subtitle, tone);
-        }
+        public void ShowToast(string title, string subtitle, ToastTone tone) => Toasts.Show(title, subtitle, tone);
 
         public Task<IReadOnlyList<string>> PickFilesAsync()
         {
@@ -1355,8 +1061,6 @@ namespace LodStudio.Views
 
         public Task<string> PickFolderAsync()
         {
-            // 与「导入文件」同一类系统对话框（Vista+ 资源管理器风格，可粘贴地址）：
-            // IFileOpenDialog + FOS_PICKFOLDERS；不再使用老式 FolderBrowserDialog，也不自绘窗口。
             string result = ModernFolderPicker.Pick(this, "选择工程文件夹", _lastFolderPickDir);
             if (!string.IsNullOrEmpty(result)) _lastFolderPickDir = result;
             return Task.FromResult(result);
@@ -1399,6 +1103,7 @@ namespace LodStudio.Views
                 if (_settingsWindow == null)
                 {
                     _settingsWindow = new SettingsWindow(_vm.Settings, _vm) { Owner = this };
+                    _settingsWindow.SettingsApplied += delegate { SyncAtelierMotion(); };
                     _settingsWindow.Closed += delegate { _settingsWindow = null; };
                     _settingsWindow.Show();
                 }
@@ -1407,7 +1112,7 @@ namespace LodStudio.Views
                     if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
                     _settingsWindow.Activate();
                 }
-                _settingsWindow.SelectPage(page);
+                if (page >= 0) _settingsWindow.SelectPage(page);
             }
             catch (Exception ex)
             {
@@ -1423,7 +1128,7 @@ namespace LodStudio.Views
                 var fi = new FLASHWINFO
                 {
                     hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle,
-                    dwFlags = 0x00000002 | 0x00000004,   // FLASHW_ALL | FLASHW_TIMERNOFG
+                    dwFlags = 0x00000002 | 0x00000004,
                     uCount = 3,
                     dwTimeout = 0
                 };
@@ -1448,8 +1153,6 @@ namespace LodStudio.Views
 
         [DllImport("user32.dll")]
         private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
-
-        // ═══════════════════ 视觉树工具 ═══════════════════
 
         private static T FindChild<T>(DependencyObject parent) where T : DependencyObject
         {

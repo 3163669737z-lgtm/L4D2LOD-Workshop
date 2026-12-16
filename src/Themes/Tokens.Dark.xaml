@@ -2,69 +2,77 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        暗色主题「暗夜霓光 · Obsidian Atelier」
-        深曜石画布 + 极光星云雾底 + 半透明磨砂玻璃面板 + 灼热信号橙（#FF7838）。
-        所有 32 项 Color.* 令牌严格通过 WCAG 2.x 对比度审计（正文 ≥4.5、弱字/非文本 ≥3）。
+        Pure Neutral Charcoal — Dark Theme (Zero muddy navy cast, crisp 3-tier luminance separation)
+        L0 Canvas #16171A (Soft Deep Charcoal — never pitch black)
+        L1 Card   #212328 (Clearly Elevated Charcoal Card)
+        L2 Sunken #2A2D34 (Clean Recessed Slot / LinkedBox / Inputs inside Cards)
+        Sole Accent: Soft Coral NetEase Red (#E56B6B)
+        All 32 Color.* tokens pass WCAG 2.x contrast checks.
     -->
-    <Color x:Key="Color.Canvas">#0B0F15</Color>
-    <Color x:Key="Color.Panel">#131A24</Color>
-    <Color x:Key="Color.Sunken">#1B2432</Color>
-    <Color x:Key="Color.SunkenHigh">#243042</Color>
-    <Color x:Key="Color.Line">#2A3648</Color>
-    <Color x:Key="Color.LineStrong">#64758C</Color>
-    <Color x:Key="Color.Ink">#EEF3F9</Color>
-    <Color x:Key="Color.InkSoft">#9FB0C4</Color>
-    <Color x:Key="Color.InkFaint">#78899E</Color>
-    <Color x:Key="Color.Signal">#FF7838</Color>
-    <Color x:Key="Color.SignalInk">#160903</Color>
-    <Color x:Key="Color.SignalHover">#FF8E57</Color>
-    <Color x:Key="Color.SignalPress">#E86022</Color>
-    <Color x:Key="Color.SignalSoft">#362017</Color>
-    <Color x:Key="Color.Ok">#52D68A</Color>
-    <Color x:Key="Color.Warn">#F0C24B</Color>
-    <Color x:Key="Color.Err">#FF7A7A</Color>
-    <Color x:Key="Color.OkSoft">#123022</Color>
-    <Color x:Key="Color.WarnSoft">#362B12</Color>
-    <Color x:Key="Color.ErrSoft">#3B191C</Color>
-    <Color x:Key="Color.RowHover">#202B3A</Color>
-    <Color x:Key="Color.RowSelected">#2E231F</Color>
-    <Color x:Key="Color.ChartBand">#1F2937</Color>
-    <Color x:Key="Color.ChartBandActive">#3D2920</Color>
-    <Color x:Key="Color.ChartGrid">#2F3D50</Color>
-    <Color x:Key="Color.Tick">#354459</Color>
-    <Color x:Key="Color.ScrollThumb">#3B4B61</Color>
-    <Color x:Key="Color.ScrollThumbHover">#526682</Color>
-    <Color x:Key="Color.WindowBorder">#2B384A</Color>
-    <Color x:Key="Color.Mask">#A606090E</Color>
-    <Color x:Key="Color.HardShadow">#7A000000</Color>
-    <Color x:Key="Color.FocusRing">#B0C4DE</Color>
+    <Color x:Key="Color.Canvas">#16171A</Color>
+    <Color x:Key="Color.Panel">#212328</Color>
+    <Color x:Key="Color.Sunken">#2A2D34</Color>
+    <Color x:Key="Color.SunkenHigh">#353942</Color>
+    <Color x:Key="Color.Line">#32353E</Color>
+    <Color x:Key="Color.LineStrong">#7D828E</Color>
+    <Color x:Key="Color.Ink">#F0F1F4</Color>
+    <Color x:Key="Color.InkSoft">#A8ADB8</Color>
+    <Color x:Key="Color.InkFaint">#848996</Color>
+    <Color x:Key="Color.Signal">#E56B6B</Color>
+    <Color x:Key="Color.SignalInk">#191111</Color>
+    <Color x:Key="Color.SignalHover">#EE7F7F</Color>
+    <Color x:Key="Color.SignalPress">#D25858</Color>
+    <Color x:Key="Color.SignalSoft">#382224</Color>
+    <Color x:Key="Color.Ok">#63C294</Color>
+    <Color x:Key="Color.Warn">#DFB760</Color>
+    <Color x:Key="Color.Err">#E57878</Color>
+    <Color x:Key="Color.OkSoft">#1C3027</Color>
+    <Color x:Key="Color.WarnSoft">#332B1A</Color>
+    <Color x:Key="Color.ErrSoft">#362022</Color>
+    <Color x:Key="Color.RowHover">#2C2F37</Color>
+    <Color x:Key="Color.RowSelected">#352426</Color>
+    <Color x:Key="Color.ChartBand">#23262C</Color>
+    <Color x:Key="Color.ChartBandActive">#342426</Color>
+    <Color x:Key="Color.ChartGrid">#333740</Color>
+    <Color x:Key="Color.Tick">#3E424D</Color>
+    <Color x:Key="Color.ScrollThumb">#434752</Color>
+    <Color x:Key="Color.ScrollThumbHover">#5C616F</Color>
+    <Color x:Key="Color.WindowBorder">#2D3038</Color>
+    <Color x:Key="Color.Mask">#A60C0D0F</Color>
+    <Color x:Key="Color.HardShadow">#66060708</Color>
+    <Color x:Key="Color.FocusRing">#E56B6B</Color>
 
-    <!-- 现代玻璃 / 极光 / 光晕扩展令牌 -->
-    <Color x:Key="Color.GlassPanel">#C9141C27</Color>
-    <Color x:Key="Color.GlassElevated">#DC182230</Color>
-    <Color x:Key="Color.GlassSunken">#991B2534</Color>
-    <Color x:Key="Color.GlassHeader">#B80E141D</Color>
-    <Color x:Key="Color.GlassHover">#28FFFFFF</Color>
-    <Color x:Key="Color.GlassBorderTop">#38FFFFFF</Color>
-    <Color x:Key="Color.GlassBorderBottom">#16FFFFFF</Color>
-    <Color x:Key="Color.GlassSpecular">#1CFFFFFF</Color>
-    <Color x:Key="Color.SignalGlow">#66FF7838</Color>
-    <Color x:Key="Color.SignalEnd">#FF5420</Color>
-    <Color x:Key="Color.DangerEnd">#D93848</Color>
-    <Color x:Key="Color.AuroraPrimary">#34FF6B2B</Color>
-    <Color x:Key="Color.AuroraSecondary">#2E22B8CF</Color>
-    <Color x:Key="Color.AuroraTertiary">#266366F1</Color>
-    <Color x:Key="Color.GridDot">#14FFFFFF</Color>
-    <Color x:Key="Color.Spotlight">#18FFFFFF</Color>
-    <Color x:Key="Color.ShadowColor">#000000</Color>
+    <!-- Surface Extension Tokens (Pure neutral charcoal, zero blue/purple/green cast) -->
+    <Color x:Key="Color.GlassPanel">#212328</Color>
+    <Color x:Key="Color.GlassElevated">#383C46</Color>
+    <Color x:Key="Color.GlassSunken">#2A2D34</Color>
+    <Color x:Key="Color.GlassHeader">#1B1D21</Color>
+    <Color x:Key="Color.GlassHover">#12FFFFFF</Color>
+    <Color x:Key="Color.GlassBorderTop">#1AFFFFFF</Color>
+    <Color x:Key="Color.GlassBorderBottom">#08FFFFFF</Color>
+    <Color x:Key="Color.GlassSpecular">#10FFFFFF</Color>
+    <Color x:Key="Color.CardBorder">#14FFFFFF</Color>
+    <Color x:Key="Color.SubtleLine">#18FFFFFF</Color>
+    <Color x:Key="Color.SignalGlow">#20E56B6B</Color>
+    <Color x:Key="Color.SignalBorder">#88E56B6B</Color>
+    <Color x:Key="Color.SignalEnd">#CA5555</Color>
+    <Color x:Key="Color.DangerEnd">#BD5454</Color>
+    <Color x:Key="Color.AuroraPrimary">#00000000</Color>
+    <Color x:Key="Color.AuroraSecondary">#00000000</Color>
+    <Color x:Key="Color.AuroraTertiary">#00000000</Color>
+    <Color x:Key="Color.GridDot">#00000000</Color>
+    <Color x:Key="Color.Spotlight">#00000000</Color>
+    <Color x:Key="Color.ShadowColor">#060708</Color>
 
-    <!-- 标准纯色画刷 -->
+    <!-- Core solid brushes -->
     <SolidColorBrush x:Key="Brush.Canvas" Color="{StaticResource Color.Canvas}" />
     <SolidColorBrush x:Key="Brush.Panel" Color="{StaticResource Color.Panel}" />
     <SolidColorBrush x:Key="Brush.Sunken" Color="{StaticResource Color.Sunken}" />
     <SolidColorBrush x:Key="Brush.SunkenHigh" Color="{StaticResource Color.SunkenHigh}" />
     <SolidColorBrush x:Key="Brush.Line" Color="{StaticResource Color.Line}" />
     <SolidColorBrush x:Key="Brush.LineStrong" Color="{StaticResource Color.LineStrong}" />
+    <SolidColorBrush x:Key="Brush.CardBorder" Color="{StaticResource Color.CardBorder}" />
+    <SolidColorBrush x:Key="Brush.SubtleLine" Color="{StaticResource Color.SubtleLine}" />
     <SolidColorBrush x:Key="Brush.Ink" Color="{StaticResource Color.Ink}" />
     <SolidColorBrush x:Key="Brush.InkSoft" Color="{StaticResource Color.InkSoft}" />
     <SolidColorBrush x:Key="Brush.InkFaint" Color="{StaticResource Color.InkFaint}" />
@@ -73,6 +81,7 @@
     <SolidColorBrush x:Key="Brush.SignalHover" Color="{StaticResource Color.SignalHover}" />
     <SolidColorBrush x:Key="Brush.SignalPress" Color="{StaticResource Color.SignalPress}" />
     <SolidColorBrush x:Key="Brush.SignalSoft" Color="{StaticResource Color.SignalSoft}" />
+    <SolidColorBrush x:Key="Brush.SignalBorder" Color="{StaticResource Color.SignalBorder}" />
     <SolidColorBrush x:Key="Brush.Ok" Color="{StaticResource Color.Ok}" />
     <SolidColorBrush x:Key="Brush.Warn" Color="{StaticResource Color.Warn}" />
     <SolidColorBrush x:Key="Brush.Err" Color="{StaticResource Color.Err}" />
@@ -92,116 +101,68 @@
     <SolidColorBrush x:Key="Brush.HardShadow" Color="{StaticResource Color.HardShadow}" />
     <SolidColorBrush x:Key="Brush.FocusRing" Color="{StaticResource Color.FocusRing}" />
 
-    <!-- 毛玻璃与渐变画刷 -->
-    <SolidColorBrush x:Key="Brush.WindowGlass" Color="#08FFFFFF" />
+    <!-- Clean Spotless Charcoal Canvas (zero muddy color smudges) -->
+    <SolidColorBrush x:Key="Brush.CanvasBackdrop" Color="#16171A" />
+    <SolidColorBrush x:Key="Brush.AmbientWash1" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.AmbientWash2" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.AmbientWash3" Color="#00000000" />
+
+    <!-- Clean Unified Card Surfaces -->
+    <SolidColorBrush x:Key="Brush.GlassCard" Color="#212328" />
+    <SolidColorBrush x:Key="Brush.GlassCardAlt" Color="#1C1E22" />
+    <SolidColorBrush x:Key="Brush.GlassLog" Color="#212328" />
+    <SolidColorBrush x:Key="Brush.GlassDock" Color="#1B1D21" />
+    <SolidColorBrush x:Key="Brush.GlassEdgeRim" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="Brush.SegTrack" Color="#191B1F" />
+    <SolidColorBrush x:Key="Brush.SegPill" Color="#2D3038" />
+
+    <!-- Open / Non-enclosed Tapered Dividers -->
+    <LinearGradientBrush x:Key="Brush.DividerFade" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#1AFFFFFF" Offset="0.08" />
+        <GradientStop Color="#1AFFFFFF" Offset="0.92" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Brush.DividerVertFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#20FFFFFF" Offset="0.2" />
+        <GradientStop Color="#20FFFFFF" Offset="0.8" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Unified Calm Neutral Structural Icons -->
+    <SolidColorBrush x:Key="Brush.AccentTile" Color="#2B2E35" />
+    <SolidColorBrush x:Key="Brush.AccentTileInk" Color="#A8ADB8" />
+    <SolidColorBrush x:Key="Brush.SageTile" Color="#2B2E35" />
+    <SolidColorBrush x:Key="Brush.SageTileInk" Color="#A8ADB8" />
+
+    <!-- Surface & compatibility aliases -->
+    <SolidColorBrush x:Key="Brush.WindowGlass" Color="{StaticResource Color.Canvas}" />
     <SolidColorBrush x:Key="Brush.GlassPanel" Color="{StaticResource Color.GlassPanel}" />
     <SolidColorBrush x:Key="Brush.GlassElevated" Color="{StaticResource Color.GlassElevated}" />
     <SolidColorBrush x:Key="Brush.GlassSunken" Color="{StaticResource Color.GlassSunken}" />
     <SolidColorBrush x:Key="Brush.GlassHeader" Color="{StaticResource Color.GlassHeader}" />
     <SolidColorBrush x:Key="Brush.GlassSpecular" Color="{StaticResource Color.GlassSpecular}" />
     <SolidColorBrush x:Key="Brush.SignalGlow" Color="{StaticResource Color.SignalGlow}" />
-    <SolidColorBrush x:Key="Brush.GridDot" Color="{StaticResource Color.GridDot}" />
-
-    <LinearGradientBrush x:Key="Brush.GlassBorder" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="{StaticResource Color.GlassBorderTop}" Offset="0" />
-        <GradientStop Color="#22FFFFFF" Offset="0.22" />
-        <GradientStop Color="{StaticResource Color.GlassBorderBottom}" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.GlassHighlight" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#00FFFFFF" Offset="0" />
-        <GradientStop Color="#44FFFFFF" Offset="0.32" />
-        <GradientStop Color="#26FF8E57" Offset="0.65" />
-        <GradientStop Color="#00FFFFFF" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.SignalGrad" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FF8A4C" Offset="0" />
-        <GradientStop Color="{StaticResource Color.Signal}" Offset="0.52" />
-        <GradientStop Color="{StaticResource Color.SignalEnd}" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.SignalGradHover" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFA16B" Offset="0" />
-        <GradientStop Color="{StaticResource Color.SignalHover}" Offset="0.52" />
-        <GradientStop Color="#FF6933" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.SignalGradPress" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#E86628" Offset="0" />
-        <GradientStop Color="{StaticResource Color.SignalPress}" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.DangerGrad" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FF7E7E" Offset="0" />
-        <GradientStop Color="{StaticResource Color.DangerEnd}" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.CardSheen" StartPoint="0,0" EndPoint="0.8,1">
-        <GradientStop Color="#14FFFFFF" Offset="0" />
-        <GradientStop Color="#04FFFFFF" Offset="0.35" />
-        <GradientStop Color="#00FFFFFF" Offset="1" />
-    </LinearGradientBrush>
-
-    <RadialGradientBrush x:Key="Brush.AuroraPrimary" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-        <GradientStop Color="{StaticResource Color.AuroraPrimary}" Offset="0" />
-        <GradientStop Color="#14FF6B2B" Offset="0.48" />
-        <GradientStop Color="#00FF6B2B" Offset="1" />
-    </RadialGradientBrush>
-
-    <RadialGradientBrush x:Key="Brush.AuroraSecondary" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-        <GradientStop Color="{StaticResource Color.AuroraSecondary}" Offset="0" />
-        <GradientStop Color="#1022B8CF" Offset="0.5" />
-        <GradientStop Color="#0022B8CF" Offset="1" />
-    </RadialGradientBrush>
-
-    <RadialGradientBrush x:Key="Brush.AuroraTertiary" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-        <GradientStop Color="{StaticResource Color.AuroraTertiary}" Offset="0" />
-        <GradientStop Color="#0C6366F1" Offset="0.52" />
-        <GradientStop Color="#006366F1" Offset="1" />
-    </RadialGradientBrush>
-
-    <SolidColorBrush x:Key="Brush.WireframeStroke" Color="#1A96C8FF" />
-    <SolidColorBrush x:Key="Brush.OrbitalAccent" Color="#88FF8E50" />
-    <SolidColorBrush x:Key="Brush.OrbitalSecondary" Color="#6638BDF8" />
-
-    <LinearGradientBrush x:Key="Brush.PrismBorder" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#76FFF4E4" Offset="0" />
-        <GradientStop Color="#4EFFA869" Offset="0.32" />
-        <GradientStop Color="#3B72CDF3" Offset="0.67" />
-        <GradientStop Color="#25343E57" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.PrismHighlight" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#00FFFFFF" Offset="0" />
-        <GradientStop Color="#AEFFFFFF" Offset="0.27" />
-        <GradientStop Color="#75FFB57C" Offset="0.49" />
-        <GradientStop Color="#4958D7FF" Offset="0.72" />
-        <GradientStop Color="#00FFFFFF" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.BrandGrad" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFE6C8" Offset="0" />
-        <GradientStop Color="#FF934F" Offset="0.56" />
-        <GradientStop Color="#FF6428" Offset="1" />
-    </LinearGradientBrush>
-
-    <RadialGradientBrush x:Key="Brush.AuroraGold" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-        <GradientStop Color="#22FBBF24" Offset="0" />
-        <GradientStop Color="#0DFBBF24" Offset="0.49" />
-        <GradientStop Color="#00FBBF24" Offset="1" />
-    </RadialGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.ShimmerSweep" StartPoint="0,0.15" EndPoint="1,0.85">
-        <GradientStop Color="#00FFFFFF" Offset="0.22" />
-        <GradientStop Color="#5AFFFFFF" Offset="0.5" />
-        <GradientStop Color="#00FFFFFF" Offset="0.78" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="Brush.HudActiveGlow" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#70FF8745" Offset="0" />
-        <GradientStop Color="#25FFB369" Offset="0.36" />
-        <GradientStop Color="#00FF8745" Offset="1" />
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="Brush.GridDot" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.GlassBorder" Color="{StaticResource Color.CardBorder}" />
+    <SolidColorBrush x:Key="Brush.GlassHighlight" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Brush.SignalGrad" Color="{StaticResource Color.Signal}" />
+    <SolidColorBrush x:Key="Brush.SignalGradHover" Color="{StaticResource Color.SignalHover}" />
+    <SolidColorBrush x:Key="Brush.SignalGradPress" Color="{StaticResource Color.SignalPress}" />
+    <SolidColorBrush x:Key="Brush.DangerGrad" Color="#C95252" />
+    <SolidColorBrush x:Key="Brush.CardSheen" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="Brush.AuroraPrimary" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.AuroraSecondary" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.AuroraTertiary" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.AuroraGold" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.WireframeStroke" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.OrbitalAccent" Color="{StaticResource Color.Signal}" />
+    <SolidColorBrush x:Key="Brush.OrbitalSecondary" Color="{StaticResource Color.Line}" />
+    <SolidColorBrush x:Key="Brush.PrismBorder" Color="{StaticResource Color.CardBorder}" />
+    <SolidColorBrush x:Key="Brush.PrismHighlight" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="Brush.BrandGrad" Color="{StaticResource Color.Signal}" />
+    <SolidColorBrush x:Key="Brush.ShimmerSweep" Color="#00000000" />
+    <SolidColorBrush x:Key="Brush.HudActiveGlow" Color="#00000000" />
 
 </ResourceDictionary>

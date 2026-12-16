@@ -6,7 +6,8 @@
 
 - 组件：`gltfpack.exe`（Windows x64，版本 v1.3）
 - 来源：https://github.com/zeux/meshoptimizer
-- 本地改动：按连通块减面及外观检查，构建补丁见 `tools/gltfpack-lod.patch`。
+- 本地改动：按连通块减面、外观检查及装配间隙约束。构建补丁见 `tools/gltfpack-lod.patch`。
+- 当前内置二进制 SHA-256：`234FA4131037E1E24C4A258664F238BAA449B650B75CBDD26A764FDDECFBF0A5`。
 - 用途：GLB 的拓扑感知减面（`meshopt_simplifyWithAttributes`）。内置在 EXE 中，运行时释放到临时目录调用。
 - 许可：MIT License
 

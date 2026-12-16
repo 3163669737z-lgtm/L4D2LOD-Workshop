@@ -281,6 +281,12 @@ namespace LodStudio.Views
             }
         }
 
+        private void OnClearSearchClick(object sender, RoutedEventArgs e)
+        {
+            TxtSearch.Clear();
+            TxtSearch.Focus();
+        }
+
         private void OnOkClick(object sender, RoutedEventArgs e) { Confirm(); }
         private void OnCancelClick(object sender, RoutedEventArgs e) { Cancel(); }
 

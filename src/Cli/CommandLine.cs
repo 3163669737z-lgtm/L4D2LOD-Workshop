@@ -43,6 +43,14 @@ namespace LodStudio.Cli
 
         private static readonly string[] Modes = { "--version", "--selftest", "--ui-audit", "--plan", "--batch", "--icon-sheet", "--help", "-h", "-?", "--gui" };
 
+        private static readonly HashSet<string> SwitchFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "shadowlod", "no-shadowlod", "no-backup", "no-anti-clip",
+            "auto", "force", "compile", "facial", "nofacial", "skip-main",
+            "fast", "quality", "density-budget", "legacy-budget",
+            "vertex-update", "fixed-vertices", "shrink-body"
+        };
+
         public static CommandLine Parse(string[] args)
         {
             var c = new CommandLine();
@@ -75,9 +83,8 @@ namespace LodStudio.Cli
                             string val = null;
                             int eq = key.IndexOf('=');
                             if (eq >= 0) { val = key.Substring(eq + 1); key = key.Substring(0, eq); }
-                            bool shadowFlag = string.Equals(key, "shadowlod", StringComparison.OrdinalIgnoreCase) ||
-                                              string.Equals(key, "no-shadowlod", StringComparison.OrdinalIgnoreCase);
-                            if (val == null && !shadowFlag && i + 1 < args.Length && !(args[i + 1] ?? "").StartsWith("--", StringComparison.Ordinal))
+                            bool switchFlag = SwitchFlags.Contains(key);
+                            if (val == null && !switchFlag && i + 1 < args.Length && !(args[i + 1] ?? "").StartsWith("--", StringComparison.Ordinal))
                             {
                                 val = args[i + 1];
                                 i++;
@@ -146,11 +153,13 @@ namespace LodStudio.Cli
                 sb.AppendLine("              --levels N --dist 10,15,25 --ratio 85,65,45");
                 sb.AppendLine("              --backend gltfpack（默认内置 meshoptimizer）");
                 sb.AppendLine("              --density-budget | --legacy-budget（按源部件面数均匀分配，或沿用原策略）");
+                sb.AppendLine("              --no-anti-clip（关闭装配防穿模校验）");
+                sb.AppendLine("              --no-backup（本次关闭 QC 备份）");
                 sb.AppendLine("              --vertex-update | --fixed-vertices（允许通过外观验收的顶点微调，或使用固定顶点）");
                 sb.AppendLine("              --keep-models <源 GLB/SMD/DMX 路径>（沿用原网格，多个路径用 | 分隔）");
                 sb.AppendLine("              --facial | --nofacial（保留或禁用远处表情） --nofacial-from <1..7>");
                 sb.AppendLine("              --skip-main（跳过各 QC 的主模型）");
-                sb.AppendLine("              --mode 0|1|2 --workers N --force --compile --no-backup");
+                sb.AppendLine("              --mode 0|1|2（0 原 QC / 1 独立 _LOD.qc / 2 仅合集） --workers N --force --compile");
                 sb.AppendLine("              --report-dir 目录 --nekomdl 路径 --min-triangles N");
                 sb.AppendLine();
                 sb.AppendLine("  --icon-sheet / --widget-preview / --settings-preview   设计/验收用截图（需 --out）");

@@ -119,6 +119,7 @@ namespace LodStudio.Engine
         public int AutoMinSavingsPercent = 10;
         public bool AdaptiveTriangleBudget = true;
         public bool AllowVertexUpdates;
+        public bool AntiClipping = true;
         public string KeepOriginalModels = "";
         public bool ForceOverwriteLod = false;
         public bool CompileAfter = false;
@@ -220,7 +221,7 @@ namespace LodStudio.Engine
             ShadowLodReuseLevel = Math.Max(0, Math.Min(QcWriter.MaxVisibleLodsWithShadow, ShadowLodReuseLevel));
             NoFacialFromLevel = Math.Max(1, Math.Min(LodPlan.MaxLevels, NoFacialFromLevel));
             CollapseBonesFromLevel = Math.Max(1, Math.Min(LodPlan.MaxLevels, CollapseBonesFromLevel));
-            AutoTargetTriangles = Math.Max(2000, Math.Min(100000, AutoTargetTriangles));
+            AutoTargetTriangles = Math.Max(1000, Math.Min(200000, AutoTargetTriangles));
             AutoMinSavingsPercent = Math.Max(1, Math.Min(50, AutoMinSavingsPercent));
 
             while (Distances.Count < Levels) Distances.Add(Levels == 1 ? 40 : Math.Max(1, Distances.Count == 0 ? 40 : Distances[Distances.Count - 1] * 2));
@@ -345,6 +346,7 @@ namespace LodStudio.Engine
             sb.AppendLine("AutoMinSavingsPercent=" + s.AutoMinSavingsPercent.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("AdaptiveTriangleBudget=" + B(s.AdaptiveTriangleBudget));
             sb.AppendLine("AllowVertexUpdates=" + B(s.AllowVertexUpdates));
+            sb.AppendLine("AntiClipping=" + B(s.AntiClipping));
             sb.AppendLine("KeepOriginalModels=" + s.KeepOriginalModels);
             sb.AppendLine("ForceOverwriteLod=" + B(s.ForceOverwriteLod));
             sb.AppendLine("CompileAfter=" + B(s.CompileAfter));
@@ -450,6 +452,7 @@ namespace LodStudio.Engine
                         case "autominsavingspercent": s.AutoMinSavingsPercent = I(v, s.AutoMinSavingsPercent); break;
                         case "adaptivetrianglebudget": s.AdaptiveTriangleBudget = B(v, s.AdaptiveTriangleBudget); break;
                         case "allowvertexupdates": s.AllowVertexUpdates = B(v, s.AllowVertexUpdates); break;
+                        case "anticlipping": s.AntiClipping = B(v, s.AntiClipping); break;
                         case "keeporiginalmodels": s.KeepOriginalModels = v; break;
                         case "forceoverwritelod": s.ForceOverwriteLod = B(v, s.ForceOverwriteLod); break;
                         case "compileafter": s.CompileAfter = B(v, s.CompileAfter); break;

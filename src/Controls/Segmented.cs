@@ -31,8 +31,9 @@ namespace LodStudio.Controls
     /// </summary>
     public sealed class Segmented : FrameworkElement
     {
-        private static readonly Typeface Cjk = new Typeface(new FontFamily("Microsoft YaHei UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-        private static readonly Typeface CjkBold = new Typeface(new FontFamily("Microsoft YaHei UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        private static readonly FontFamily UiFont = new FontFamily("Segoe UI Variable Text, Segoe UI, Noto Sans SC, Microsoft YaHei UI");
+        private static readonly Typeface Cjk = new Typeface(UiFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        private static readonly Typeface CjkBold = new Typeface(UiFont, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
 
         private readonly List<Rect> _rects = new List<Rect>();
         private int _hover = -1;
@@ -45,8 +46,8 @@ namespace LodStudio.Controls
         private double _velX;
         private double _velW;
 
-        private const double SpringStiffness = 1764;
-        private const double SpringDamping = 62;
+        private const double SpringStiffness = 3200;
+        private const double SpringDamping = 112;
         private static readonly double SpringFrequency = Math.Sqrt(SpringStiffness - SpringDamping * SpringDamping / 4);
 
         private bool CanAnimate => IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation &&
@@ -197,7 +198,7 @@ namespace LodStudio.Controls
                 w += iw;
                 h = Math.Max(h, ft.Height + (Variant == SegVariant.Boxed ? 12 : 8));
             }
-            if (Variant == SegVariant.Boxed) { w += 6; h += 4; }
+            if (Variant == SegVariant.Boxed) { w += 8; h += 4; }
             if (EqualWidths && !double.IsInfinity(availableSize.Width) && availableSize.Width > w)
                 w = availableSize.Width;
             if (EqualWidths && !double.IsInfinity(availableSize.Height) && availableSize.Height > h)
@@ -221,7 +222,7 @@ namespace LodStudio.Controls
                 }
                 return widths;
             }
-            double usable = Math.Max(1, total - (Variant == SegVariant.Boxed ? 6 : 0));
+            double usable = Math.Max(1, total - (Variant == SegVariant.Boxed ? 8 : 0));
             double each = usable / n;
             for (int i = 0; i < n; i++) widths[i] = each;
             return widths;
@@ -236,17 +237,20 @@ namespace LodStudio.Controls
             var line = Res("Brush.Line");
             var prismBorder = Res("Brush.PrismBorder");
             var glassPanel = Res("Brush.GlassElevated");
-            var glassSunken = Res("Brush.GlassSunken");
+            var glassSunken = Res("Brush.SunkenHigh");
+            var segTrack = TryFindResource("Brush.SegTrack") as Brush ?? glassSunken;
+            var segPill = TryFindResource("Brush.SegPill") as Brush ?? glassPanel;
+            var cardBorder = TryFindResource("Brush.CardBorder") as Brush;
             var hoverFill = Res("Brush.RowHover");
             var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
             double h = ActualHeight;
-            double x = Variant == SegVariant.Boxed ? 3 : 0;
+            double x = Variant == SegVariant.Boxed ? 4 : 0;
 
             if (Variant == SegVariant.Boxed)
             {
-                dc.DrawRoundedRectangle(glassSunken, new Pen(line, 1),
-                    new Rect(0.5, 0.5, Math.Max(0, ActualWidth - 1), Math.Max(0, h - 1)), 9, 9);
+                dc.DrawRoundedRectangle(segTrack, null,
+                    new Rect(0, 0, Math.Max(0, ActualWidth), Math.Max(0, h)), 9, 9);
             }
 
             double[] widths = BuildWidths(ActualWidth);
@@ -264,16 +268,13 @@ namespace LodStudio.Controls
                     UpdateIndicatorTarget(false);
             }
 
-            // 选中滑行胶囊（Boxed 在文字下层绘制）
+            // 选中滑行胶囊（清晰抬升表面 + 克制细线边界，文字使用主色红增强区分感）
             if (Variant == SegVariant.Boxed && _selected >= 0 && _selected < _rects.Count && !double.IsNaN(_indX))
             {
-                double padY = 3;
-                var pillRect = new Rect(_indX + 0.5, padY, Math.Max(2, _indW - 1), Math.Max(2, h - padY * 2));
-                dc.DrawRoundedRectangle(glassPanel, new Pen(prismBorder, 1), pillRect, 6.5, 6.5);
-                // 底部微弱信号强调线
-                double barW = Math.Min(22, Math.Max(8, pillRect.Width * 0.34));
-                dc.DrawRoundedRectangle(signal, null,
-                    new Rect(pillRect.X + (pillRect.Width - barW) / 2, pillRect.Bottom - 2.5, barW, 2), 1, 1);
+                double padY = 4;
+                var pillRect = new Rect(_indX + 1, padY, Math.Max(2, _indW - 2), Math.Max(2, h - padY * 2));
+                var pillPen = cardBorder != null ? new Pen(cardBorder, 1.0) : null;
+                dc.DrawRoundedRectangle(segPill, pillPen, pillRect, 6.5, 6.5);
             }
 
             for (int i = 0; i < Items.Count; i++)
@@ -305,7 +306,7 @@ namespace LodStudio.Controls
                 {
                     if (i == _hover && !sel && opt.Enabled)
                     {
-                        dc.DrawRoundedRectangle(hoverFill, null, new Rect(r.X + 1, 3, Math.Max(0, r.Width - 2), Math.Max(0, h - 6)), 6, 6);
+                        dc.DrawRoundedRectangle(hoverFill, null, new Rect(r.X + 1, 4, Math.Max(0, r.Width - 2), Math.Max(0, h - 8)), 6, 6);
                     }
                     double ty = (h - ft.Height) / 2 - 0.5;
                     double tx = r.X + (r.Width - ft.Width - (ftc != null ? 5 + CountSlotWidth : 0)) / 2;
@@ -315,16 +316,12 @@ namespace LodStudio.Controls
                 }
             }
 
-            // Tabs 底部滑行信号光条
+            // Tabs 底部滑行信号线（克制无光晕）
             if (Variant == SegVariant.Tabs && _selected >= 0 && _selected < _rects.Count && !double.IsNaN(_indX))
             {
                 double left = _indX + Math.Max(4, ItemPadding - 4);
                 double width = Math.Max(10, _indW - Math.Max(8, (ItemPadding - 4) * 2));
-                dc.PushOpacity(0.45);
-                dc.DrawRoundedRectangle(signalGlow, null, new Rect(left - 4, h - 6, width + 8, 6), 3, 3);
-                dc.Pop();
-                dc.DrawRoundedRectangle(signalGlow, null, new Rect(left - 2, h - 4.5, width + 4, 4.5), 2.25, 2.25);
-                dc.DrawRoundedRectangle(signal, null, new Rect(left, h - 3.0, width, 2.5), 1.25, 1.25);
+                dc.DrawRoundedRectangle(signal, null, new Rect(left, h - 2.5, width, 2.0), 1.0, 1.0);
             }
         }
 
@@ -336,18 +333,19 @@ namespace LodStudio.Controls
 
         private FormattedText MakeText(SegOption opt, Typeface face, double dpi, bool selected)
         {
-            Brush brush = selected ? Res("Brush.Ink") : Res("Brush.InkSoft");
+            Brush brush = selected
+                ? (Variant == SegVariant.Boxed ? Res("Brush.Signal") : Res("Brush.Ink"))
+                : Res("Brush.InkSoft");
             return new FormattedText(opt.Text ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face,
-                FontSize, brush, dpi);
+                FontSize, brush, null, TextFormattingMode.Ideal, dpi);
         }
 
         private FormattedText MakeCount(SegOption opt, double dpi, bool selected)
         {
-            var tf = new Typeface(new FontFamily("Bahnschrift"), FontStyles.Normal,
-                selected ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal);
+            var tf = selected ? CjkBold : Cjk;
             Brush brush = selected ? Res("Brush.Signal") : Res("Brush.InkFaint");
             return new FormattedText(opt.Count.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
-                FlowDirection.LeftToRight, tf, CountFontSize, brush, dpi);
+                FlowDirection.LeftToRight, tf, CountFontSize, brush, null, TextFormattingMode.Ideal, dpi);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

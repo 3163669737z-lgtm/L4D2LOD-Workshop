@@ -36,7 +36,7 @@ namespace LodStudio.ViewModels
                 int shadowJobs = modelJobs.Count(m => m.Shadow);
                 string jobSummary = DescribeJobs(visibleJobs, shadowJobs);
                 bool process = qc.Action == BatchQcAction.Process;
-                bool remove = RemovesOldBlock(plan, qc, options);
+                bool remove = plan.RemovesOldBlock(qc, options);
                 var action = process ? "生成" : remove ? "清理" : qc.Action == BatchQcAction.Skip ? "跳过" : "错误";
                 var tone = process ? "Ok" : remove ? "Warn" : qc.Action == BatchQcAction.Skip ? "Normal" : "Err";
                 string summary = qc.Reason;
@@ -73,7 +73,7 @@ namespace LodStudio.ViewModels
 
             Rows = rows;
             ProcessCount = plan.ProcessCount;
-            SkipCount = plan.SkipCount - plan.QcPlans.Count(q => RemovesOldBlock(plan, q, options));
+            SkipCount = plan.SkipCount - plan.QcPlans.Count(q => plan.RemovesOldBlock(q, options));
             ErrorCount = plan.ErrorCount + failedTasks.Count;
             CleanupCount = plan.SkipCount - SkipCount;
             ModelCount = plan.Models.Count(m => m.Jobs.Count > 0 || m.ShadowJob != null);
@@ -131,16 +131,8 @@ namespace LodStudio.ViewModels
             };
         }
 
-        internal static bool RemovesOldBlock(BatchPlan plan, BatchQcPlan qc, BatchRunOptions options) =>
-            !plan.Automatic && options.OutputMode != OutputMode.CollectionOnly && qc.Action == BatchQcAction.Skip &&
-            qc.Info?.HasToolMarker == true;
-
-        internal static bool ModifiesQc(BatchPlan plan, BatchRunOptions options) =>
-            options.OutputMode != OutputMode.CollectionOnly &&
-            plan.QcPlans.Any(q => !q.IsStandalone && (q.Action == BatchQcAction.Process || RemovesOldBlock(plan, q, options)));
-
         internal static bool HasWork(BatchPlan plan, BatchRunOptions options) =>
-            plan.HasWork || plan.QcPlans.Any(q => RemovesOldBlock(plan, q, options));
+            plan.HasWork || plan.QcPlans.Any(q => plan.RemovesOldBlock(q, options));
 
         internal static string DescribeLevels(BatchPlan plan) => plan.Automatic
             ? "自动 · 预估候选档位和保留比例，切换距离以生成报告为准"
@@ -162,7 +154,7 @@ namespace LodStudio.ViewModels
                 parts.Add("从第 " + options.NoFacialFromLevel + " 级起应用 nofacial");
             if (qcCount > 0 && !string.IsNullOrWhiteSpace(options.CollapseBones))
                 parts.Add("从第 " + options.CollapseBonesFromLevel + " 级起应用 bonetreecollapse");
-            int cleanupCount = plan.QcPlans.Count(q => RemovesOldBlock(plan, q, options));
+            int cleanupCount = plan.QcPlans.Count(q => plan.RemovesOldBlock(q, options));
             if (cleanupCount > 0) parts.Add(cleanupCount + " 个 QC · 清理旧工具块");
             return string.Join("，", parts);
         }

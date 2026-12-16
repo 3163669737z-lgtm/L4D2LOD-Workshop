@@ -29,16 +29,16 @@ namespace LodStudio.Services
         private static readonly IEasingFunction EaseOutCubic = new CubicEase { EasingMode = EasingMode.EaseOut };
         private static readonly IEasingFunction EaseInOutCubic = new CubicEase { EasingMode = EasingMode.EaseInOut };
         private static readonly IEasingFunction EaseInOutSine = new SineEase { EasingMode = EasingMode.EaseInOut };
-        private static readonly IEasingFunction ReadoutEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
+        private static readonly IEasingFunction ReadoutEase = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         private static readonly (double Duration, double[] Samples)[] SpringCurves =
         {
-            SampleSpring(420, 30, 0.9),  // Snappy
-            SampleSpring(380, 20, 1.0),  // Bouncy
-            SampleSpring(380, 26, 1.0),  // Default
-            SampleSpring(260, 26, 1.05), // Gentle
-            SampleSpring(440, 24, 0.85), // Micro
-            SampleSpring(430, 32, 0.9)   // Indicator
+            SampleSpring(1200, 58, 0.80), // Snappy (zeta=0.936, ~115ms crisp settle)
+            SampleSpring(1050, 50, 0.80), // Bouncy (zeta=0.86, restrained crisp)
+            SampleSpring(950, 50, 0.80),  // Default (zeta=0.907)
+            SampleSpring(700, 44, 0.85),  // Gentle (zeta=0.902)
+            SampleSpring(1400, 62, 0.80), // Micro (zeta=0.926, ~105ms)
+            SampleSpring(1350, 60, 0.80)  // Indicator (zeta=0.913, ~110ms glide)
         };
 
         private static readonly IReadOnlyList<Color>[] DarkPrismSpectra =
@@ -180,9 +180,11 @@ namespace LodStudio.Services
 
         private static (double Duration, double[] Samples) SampleSpring(double stiffness, double damping, double mass)
         {
-            // Unit step response with zero initial displacement and velocity. All presets are underdamped.
+            // Unit step response with zero initial displacement and velocity. Clamp to underdamped to avoid NaN.
             double decay = damping / (2 * mass);
             double naturalFrequencySquared = stiffness / mass;
+            if (decay * decay >= naturalFrequencySquared * 0.98)
+                decay = Math.Sqrt(naturalFrequencySquared) * 0.96;
             double frequency = Math.Sqrt(naturalFrequencySquared - decay * decay);
 
             double DisplacementError(double time) => Math.Exp(-decay * time) *
@@ -342,10 +344,10 @@ namespace LodStudio.Services
         }
 
         internal static void PlayPageTransition(FrameworkElement incoming, int direction, bool enabled, int motionTier = 3) =>
-            PlayPageMotion(incoming, Math.Sign(direction) * 42, false, enabled, motionTier);
+            PlayPageMotion(incoming, Math.Sign(direction) * 20, false, enabled, motionTier);
 
         internal static void PlaySubPageTransition(FrameworkElement incoming, int direction, bool enabled, int motionTier = 3) =>
-            PlayPageMotion(incoming, Math.Sign(direction) * 54, true, enabled, motionTier);
+            PlayPageMotion(incoming, Math.Sign(direction) * 18, true, enabled, motionTier);
 
         private static void PlayPageMotion(FrameworkElement incoming, double startOffset, bool isSubPage, bool enabled, int motionTier)
         {
@@ -360,15 +362,14 @@ namespace LodStudio.Services
             }
 
             Action<bool> finish = null;
-            var cardFinishes = animate ? new List<Action<bool>>(8) : null;
+            var cardFinishes = animate ? new List<Action<bool>>(4) : null;
             try
             {
                 if (animate)
                 {
-                    var preset = isSubPage ? SpringPreset.Snappy : motionTier >= 3 ? SpringPreset.Bouncy : SpringPreset.Default;
-                    var scale = new ScaleTransform();
+                    var preset = SpringPreset.Snappy;
                     var offset = new TranslateTransform();
-                    finish = StartTransformMotion(incoming, new Point(0.5, 0.5), scale, offset, null, settle =>
+                    finish = StartTransformMotion(incoming, new Point(0.5, 0.5), null, offset, null, settle =>
                     {
                         try
                         {
@@ -378,11 +379,10 @@ namespace LodStudio.Services
                         finally { ExitPageTransition(); }
                     });
 
-                    SetScale(scale, CreateSpringAnimation(isSubPage ? 0.972 : 0.958, 1, preset));
-                    incoming.BeginAnimation(UIElement.OpacityProperty, EntranceAnimation(0, 1, 0, isSubPage ? 200 : 240, EaseOutCubic));
-                    var slide = CreateSpringAnimation(startOffset, 0, preset);
+                    incoming.BeginAnimation(UIElement.OpacityProperty, EntranceAnimation(0, 1, 0, isSubPage ? 140 : 160, EaseOutCubic));
+                    var slide = CreateSpringAnimation(startOffset, 0, preset, 0, 0.72);
                     slide.Completed += delegate { finish(true); };
-                    offset.BeginAnimation(isSubPage ? TranslateTransform.XProperty : TranslateTransform.YProperty, slide);
+                    offset.BeginAnimation(TranslateTransform.XProperty, slide);
                 }
 
                 var panel = FindFirstPanel(incoming);
@@ -392,8 +392,8 @@ namespace LodStudio.Services
                 {
                     if (!(child is FrameworkElement card) || card.Visibility != Visibility.Visible) continue;
                     CancelMotion(card);
-                    if (animate) cardFinishes.Add(PlayCardEntrance(card, index * (isSubPage ? 28 : 34)));
-                    if (++index == 8) break;
+                    if (animate) cardFinishes.Add(PlayCardEntrance(card, index * 16));
+                    if (++index == 4) break;
                 }
             }
             catch
@@ -423,7 +423,7 @@ namespace LodStudio.Services
         {
             var offset = new TranslateTransform();
             var finish = StartTransformMotion(card, card.RenderTransformOrigin, null, offset, null, null);
-            var slide = CreateSpringAnimation(18, 0, SpringPreset.Snappy, delayMs, 0.65);
+            var slide = CreateSpringAnimation(8, 0, SpringPreset.Snappy, delayMs, 0.60);
             slide.Completed += delegate { finish(true); };
             offset.BeginAnimation(TranslateTransform.YProperty, slide);
             return finish;
@@ -436,42 +436,55 @@ namespace LodStudio.Services
             CancelMotion(childPanel);
             if (!CanTransition(enabled, motionTier) || (!show && childPanel.Visibility != Visibility.Visible))
             {
+                childPanel.BeginAnimation(UIElement.OpacityProperty, null);
+                childPanel.Opacity = 1;
                 childPanel.SetCurrentValue(UIElement.VisibilityProperty, show ? Visibility.Visible : Visibility.Collapsed);
                 return;
             }
 
             if (show) childPanel.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
-            var scale = new ScaleTransform();
             var offset = new TranslateTransform();
-            var finish = StartTransformMotion(childPanel, new Point(0.5, 0), scale, offset, null, settle =>
+            var finish = StartTransformMotion(childPanel, new Point(0.5, 0), null, offset, null, settle =>
             {
                 if (settle && !show) childPanel.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Collapsed);
                 childPanel.BeginAnimation(UIElement.OpacityProperty, null);
+                childPanel.Opacity = 1;
             });
 
             if (show)
             {
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty, CreateSpringAnimation(0.86, 1, SpringPreset.Snappy));
-                childPanel.BeginAnimation(UIElement.OpacityProperty, EntranceAnimation(0, 1, 0, 180, EaseOutCubic));
-                var unfold = CreateSpringAnimation(-10, 0, SpringPreset.Snappy);
+                var dur = TimeSpan.FromMilliseconds(110);
+                var fade = WithRefreshFrameRate(new DoubleAnimation(0, 1, dur)
+                {
+                    EasingFunction = EaseOutCubic,
+                    FillBehavior = FillBehavior.Stop
+                });
+                var unfold = WithRefreshFrameRate(new DoubleAnimation(-5, 0, dur)
+                {
+                    EasingFunction = EaseOutCubic,
+                    FillBehavior = FillBehavior.Stop
+                });
                 unfold.Completed += delegate { finish(true); };
+                childPanel.Opacity = 1;
+                childPanel.BeginAnimation(UIElement.OpacityProperty, fade);
                 offset.BeginAnimation(TranslateTransform.YProperty, unfold);
             }
             else
             {
-                var duration = TimeSpan.FromMilliseconds(140);
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty, WithRefreshFrameRate(new DoubleAnimation(1, 0.88, duration)
+                var dur = TimeSpan.FromMilliseconds(80);
+                var fade = WithRefreshFrameRate(new DoubleAnimation(fromOpacity, 0, dur)
                 {
-                    EasingFunction = EaseInOutCubic,
+                    EasingFunction = EaseOutCubic,
                     FillBehavior = FillBehavior.Stop
-                }));
-                var fade = WithRefreshFrameRate(new DoubleAnimation(fromOpacity, 0, duration)
+                });
+                var fold = WithRefreshFrameRate(new DoubleAnimation(0, -4, dur)
                 {
-                    EasingFunction = EaseInOutCubic,
+                    EasingFunction = EaseOutCubic,
                     FillBehavior = FillBehavior.Stop
                 });
                 fade.Completed += delegate { finish(true); };
                 childPanel.BeginAnimation(UIElement.OpacityProperty, fade);
+                offset.BeginAnimation(TranslateTransform.YProperty, fold);
             }
         }
 
@@ -521,9 +534,11 @@ namespace LodStudio.Services
                     horizontal ? new Point(0, 0.5) : new Point(0.5, 0));
                 indicator.SetCurrentValue(UIElement.RenderTransformProperty, transforms);
 
-                var resize = CreateSpringAnimation(fromSize / targetSize, 1, SpringPreset.Indicator);
-                foreach (DoubleKeyFrame sample in resize.KeyFrames)
-                    sample.Value = Math.Max(0, sample.Value);
+                var resize = WithRefreshFrameRate(new DoubleAnimation(fromSize / targetSize, 1, TimeSpan.FromMilliseconds(110))
+                {
+                    EasingFunction = EaseOutCubic,
+                    FillBehavior = FillBehavior.Stop
+                });
                 scale.BeginAnimation(scaleProperty, resize);
             }
             else
@@ -531,7 +546,11 @@ namespace LodStudio.Services
                 indicator.SetCurrentValue(UIElement.RenderTransformProperty, offset);
             }
 
-            var glide = CreateSpringAnimation(fromOffset, targetOffset, SpringPreset.Indicator);
+            var glide = WithRefreshFrameRate(new DoubleAnimation(fromOffset, targetOffset, TimeSpan.FromMilliseconds(110))
+            {
+                EasingFunction = EaseOutCubic,
+                FillBehavior = FillBehavior.Stop
+            });
             TrackAnimation(indicator, glide, _ =>
             {
                 offset.BeginAnimation(offsetProperty, null);
@@ -553,26 +572,44 @@ namespace LodStudio.Services
             {
                 switch (motionKind)
                 {
-                    case "gear": PlayIcon(58, 0, 1); break;
-                    case "lift": PlayIcon(0, -2.5, 1.12); break;
-                    case "tilt": PlayIcon(-12, 0, 1.10); break;
-                    case "pulse": PlayIcon(0, 0, 1.18); break;
+                    case "gear": PlayIcon(18, 0, 1.0, 110); break;
+                    case "lift": PlayIcon(0, -1.2, 1.03, 90); break;
+                    case "tilt": PlayIcon(-5, 0, 1.03, 90); break;
+                    case "pulse": PlayIcon(0, 0, 1.06, 90); break;
                 }
             };
-            host.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
-                new MouseButtonEventHandler((sender, e) => PlayIcon(0, 0, 0.88)), true);
 
-            void PlayIcon(double angle, double y, double size)
+            void PlayIcon(double angle, double y, double size, int durationMs)
             {
                 CancelMotion(icon);
                 if (!CanTransition(isEnabled?.Invoke() ?? true)) return;
                 var scale = new ScaleTransform();
                 var offset = new TranslateTransform();
                 var rotation = new RotateTransform();
+                var dur = TimeSpan.FromMilliseconds(durationMs);
                 var finish = StartTransformMotion(icon, new Point(0.5, 0.5), scale, offset, rotation, null);
-                SetScale(scale, CreateSpringAnimation(size, 1, SpringPreset.Micro));
-                if (y != 0) offset.BeginAnimation(TranslateTransform.YProperty, CreateSpringAnimation(y, 0, SpringPreset.Micro));
-                var turn = CreateSpringAnimation(angle, 0, SpringPreset.Micro);
+                if (Math.Abs(size - 1.0) > 0.001)
+                {
+                    var s = WithRefreshFrameRate(new DoubleAnimation(size, 1.0, dur)
+                    {
+                        EasingFunction = EaseOutCubic,
+                        FillBehavior = FillBehavior.Stop
+                    });
+                    SetScale(scale, s);
+                }
+                if (Math.Abs(y) > 0.01)
+                {
+                    offset.BeginAnimation(TranslateTransform.YProperty, WithRefreshFrameRate(new DoubleAnimation(y, 0, dur)
+                    {
+                        EasingFunction = EaseOutCubic,
+                        FillBehavior = FillBehavior.Stop
+                    }));
+                }
+                var turn = WithRefreshFrameRate(new DoubleAnimation(angle, 0, dur)
+                {
+                    EasingFunction = EaseOutCubic,
+                    FillBehavior = FillBehavior.Stop
+                });
                 turn.Completed += delegate { finish(true); };
                 rotation.BeginAnimation(RotateTransform.AngleProperty, turn);
             }
@@ -588,16 +625,15 @@ namespace LodStudio.Services
                 element.RenderTransform = Transform.Identity;
                 if (!CanTransition(enabled)) continue;
 
-                var scale = new ScaleTransform();
                 var offset = new TranslateTransform();
-                var finish = StartTransformMotion(element, new Point(0.5, 0.5), scale, offset, null,
+                var finish = StartTransformMotion(element, new Point(0.5, 0.5), null, offset, null,
                     _ => element.BeginAnimation(UIElement.OpacityProperty, null));
-                var enter = EntranceAnimation(0.986, 1, delayMs, 460, ReadoutEase);
+                int d = Math.Min(delayMs, 45);
+                var enter = EntranceAnimation(0, 1, d, 125, EaseOutCubic);
                 enter.Completed += delegate { finish(true); };
-                SetScale(scale, enter);
-                offset.BeginAnimation(TranslateTransform.XProperty, EntranceAnimation(offsetX, 0, delayMs, 420, EaseOutCubic));
-                offset.BeginAnimation(TranslateTransform.YProperty, EntranceAnimation(offsetY, 0, delayMs, 420, EaseOutCubic));
-                element.BeginAnimation(UIElement.OpacityProperty, EntranceAnimation(0, 1, delayMs, 280, EaseOutCubic));
+                offset.BeginAnimation(TranslateTransform.XProperty, EntranceAnimation(offsetX * 0.6, 0, d, 135, EaseOutCubic));
+                offset.BeginAnimation(TranslateTransform.YProperty, EntranceAnimation(offsetY * 0.6, 0, d, 135, EaseOutCubic));
+                element.BeginAnimation(UIElement.OpacityProperty, enter);
             }
         }
 
@@ -734,9 +770,9 @@ namespace LodStudio.Services
                 return;
             }
 
-            var pop = WithRefreshFrameRate(new DoubleAnimation(1.14, 1, TimeSpan.FromMilliseconds(240))
+            var pop = WithRefreshFrameRate(new DoubleAnimation(1.06, 1, TimeSpan.FromMilliseconds(140))
             {
-                EasingFunction = ReadoutEase,
+                EasingFunction = EaseOutCubic,
                 FillBehavior = FillBehavior.Stop
             });
             TrackAnimation(target, pop, _ => SetScale(scale, null));
@@ -796,7 +832,7 @@ namespace LodStudio.Services
         }
 
         /// <summary>视图切换滑入动效（适用于 队列 ↔ 计划、设置页切换、自动/手动切换）。</summary>
-        internal static void PlayViewEnter(FrameworkElement el, bool enabled, double offsetX = 0, double offsetY = 14, int durationMs = 220)
+        internal static void PlayViewEnter(FrameworkElement el, bool enabled, double offsetX = 0, double offsetY = 6, int durationMs = 115)
         {
             if (el == null) return;
             CancelMotion(el);
@@ -810,39 +846,40 @@ namespace LodStudio.Services
             try
             {
                 var offset = new TranslateTransform();
-                var scale = new ScaleTransform();
                 var dur = TimeSpan.FromMilliseconds(durationMs);
-                var fade = WithRefreshFrameRate(new DoubleAnimation(0.68, 1.0, TimeSpan.FromMilliseconds(Math.Max(110, durationMs - 60)))
+                var fade = WithRefreshFrameRate(new DoubleAnimation(0.55, 1.0, TimeSpan.FromMilliseconds(Math.Max(80, durationMs - 15)))
                 {
                     EasingFunction = EaseOutCubic,
                     FillBehavior = FillBehavior.Stop
                 });
-                var size = WithRefreshFrameRate(new DoubleAnimation(0.992, 1.0, dur)
-                {
-                    EasingFunction = EaseOutExpo,
-                    FillBehavior = FillBehavior.Stop
-                });
 
-                var finish = StartTransformMotion(el, new Point(0.5, 0.5), scale, offset, null,
+                var finish = StartTransformMotion(el, new Point(0.5, 0.5), null, offset, null,
                     _ => el.BeginAnimation(UIElement.OpacityProperty, null));
-                var primary = fade.Duration.TimeSpan > dur ? fade : size;
-                primary.Completed += delegate { finish(true); };
+                Timeline primary = fade;
                 el.Opacity = 1.0;
                 el.BeginAnimation(UIElement.OpacityProperty, fade);
-                SetScale(scale, size);
 
                 if (Math.Abs(offsetX) > 0.1)
-                    offset.BeginAnimation(TranslateTransform.XProperty, WithRefreshFrameRate(new DoubleAnimation(offsetX, 0.0, dur)
+                {
+                    var ax = WithRefreshFrameRate(new DoubleAnimation(offsetX, 0.0, dur)
                     {
-                        EasingFunction = EaseOutExpo,
+                        EasingFunction = EaseOutCubic,
                         FillBehavior = FillBehavior.Stop
-                    }));
+                    });
+                    primary = ax;
+                    offset.BeginAnimation(TranslateTransform.XProperty, ax);
+                }
                 if (Math.Abs(offsetY) > 0.1)
-                    offset.BeginAnimation(TranslateTransform.YProperty, WithRefreshFrameRate(new DoubleAnimation(offsetY, 0.0, dur)
+                {
+                    var ay = WithRefreshFrameRate(new DoubleAnimation(offsetY, 0.0, dur)
                     {
-                        EasingFunction = EaseOutExpo,
+                        EasingFunction = EaseOutCubic,
                         FillBehavior = FillBehavior.Stop
-                    }));
+                    });
+                    primary = ay;
+                    offset.BeginAnimation(TranslateTransform.YProperty, ay);
+                }
+                primary.Completed += delegate { finish(true); };
             }
             catch { CancelMotion(el); }
         }
@@ -856,7 +893,7 @@ namespace LodStudio.Services
             try
             {
                 veil.Visibility = Visibility.Visible;
-                var anim = WithRefreshFrameRate(new DoubleAnimation(0.32, 0.0, TimeSpan.FromMilliseconds(260))
+                var anim = WithRefreshFrameRate(new DoubleAnimation(0.22, 0.0, TimeSpan.FromMilliseconds(150))
                 {
                     EasingFunction = EaseOutCubic,
                     FillBehavior = FillBehavior.Stop
@@ -906,48 +943,10 @@ namespace LodStudio.Services
             rt.BeginAnimation(RotateTransform.AngleProperty, anim);
         }
 
-        /// <summary>动态毛玻璃背景模糊（打开模态对话框或拖放覆盖层时模糊底层工作区）。</summary>
-        internal static void AnimateBackdropBlur(UIElement target, double toRadius, bool enabled, int durationMs = 180)
+        /// <summary>移除全窗软件模糊以避免高分屏掉帧，弹窗改由遮罩与卡片自身轻缩放承载。</summary>
+        internal static void AnimateBackdropBlur(UIElement target, double toRadius, bool enabled, int durationMs = 120)
         {
-            if (target == null) return;
-            try
-            {
-                if (!enabled || toRadius <= 0.1)
-                {
-                    if (toRadius <= 0.1)
-                    {
-                        var existing = target.Effect as BlurEffect;
-                        if (existing == null || !enabled)
-                        {
-                            target.Effect = null;
-                            return;
-                        }
-                        var clear = WithRefreshFrameRate(new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(durationMs))
-                        {
-                            EasingFunction = EaseOutCubic,
-                            FillBehavior = FillBehavior.Stop
-                        });
-                        clear.Completed += delegate { target.Effect = null; };
-                        existing.BeginAnimation(BlurEffect.RadiusProperty, clear);
-                        return;
-                    }
-                    target.Effect = new BlurEffect { Radius = toRadius, RenderingBias = RenderingBias.Performance };
-                    return;
-                }
-
-                var blur = target.Effect as BlurEffect;
-                if (blur == null)
-                {
-                    blur = new BlurEffect { Radius = 0, RenderingBias = RenderingBias.Performance };
-                    target.Effect = blur;
-                }
-                var anim = WithRefreshFrameRate(new DoubleAnimation(toRadius, TimeSpan.FromMilliseconds(durationMs))
-                {
-                    EasingFunction = EaseOutCubic
-                });
-                blur.BeginAnimation(BlurEffect.RadiusProperty, anim);
-            }
-            catch { }
+            if (target != null && target.Effect != null) target.Effect = null;
         }
 
         /// <summary>为玻璃卡片挂载指针跟随柔光高光（Fluent Reveal / VisionOS 玻璃质感）。</summary>

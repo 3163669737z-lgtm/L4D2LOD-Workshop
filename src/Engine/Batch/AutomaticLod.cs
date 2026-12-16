@@ -88,10 +88,7 @@ namespace LodStudio.Engine
         internal static double GlbExtent(GlbModel model)
         {
             var bounds = new Extents();
-            var parents = Enumerable.Repeat(-1, model.Nodes.Count).ToArray();
-            for (int i = 0; i < model.Nodes.Count; ++i)
-                foreach (int child in model.Nodes[i].Children)
-                    if (child >= 0 && child < parents.Length) parents[child] = i;
+            var parents = GlbParents(model);
 
             void AddMesh(GlbMesh mesh, Matrix4x4 transform)
             {
@@ -109,18 +106,32 @@ namespace LodStudio.Engine
                 int mesh = model.Nodes[i].Mesh ?? -1;
                 if (mesh < 0 || mesh >= model.Meshes.Count) continue;
                 hasInstances = true;
-                var transform = Matrix4x4.Identity;
-                int depth = 0;
-                for (int node = i; node >= 0; node = parents[node])
-                {
-                    if (++depth > parents.Length) throw new System.IO.InvalidDataException("GLB 节点存在循环引用");
-                    transform *= LocalTransform(model.Nodes[node]);
-                }
-                AddMesh(model.Meshes[mesh], transform);
+                AddMesh(model.Meshes[mesh], GlbWorldTransform(model, parents, i));
             }
             if (!hasInstances)
                 foreach (var mesh in model.Meshes) AddMesh(mesh, Matrix4x4.Identity);
             return bounds.Size;
+        }
+
+        internal static int[] GlbParents(GlbModel model)
+        {
+            var parents = Enumerable.Repeat(-1, model.Nodes.Count).ToArray();
+            for (int i = 0; i < model.Nodes.Count; ++i)
+                foreach (int child in model.Nodes[i].Children)
+                    if (child >= 0 && child < parents.Length) parents[child] = i;
+            return parents;
+        }
+
+        internal static Matrix4x4 GlbWorldTransform(GlbModel model, int[] parents, int index)
+        {
+            var transform = Matrix4x4.Identity;
+            int depth = 0;
+            for (int node = index; node >= 0; node = parents[node])
+            {
+                if (++depth > parents.Length) throw new System.IO.InvalidDataException("GLB 节点存在循环引用");
+                transform *= LocalTransform(model.Nodes[node]);
+            }
+            return transform;
         }
 
         private static Matrix4x4 LocalTransform(GlbNode node)

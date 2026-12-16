@@ -66,6 +66,7 @@ namespace LodStudio.ViewModels
         private int _lastOk, _lastPartial, _lastFailed;
 
         private string _advancedSummary = "";
+        private string _advancedSummaryCompact = "";
         private DispatcherTimer _envDebounce;
         private bool _isLogExpanded;
         private PlanPreviewViewModel _planPreview;
@@ -173,6 +174,7 @@ namespace LodStudio.ViewModels
         public string EnvTip { get { return _envTip; } private set { Set(ref _envTip, value); } }
 
         public string AdvancedSummary { get { return _advancedSummary; } private set { Set(ref _advancedSummary, value); } }
+        public string AdvancedSummaryCompact { get { return _advancedSummaryCompact; } private set { Set(ref _advancedSummaryCompact, value); } }
         public string AutoBudgetHint => "目标面数 " + Settings.AutoTargetTriangles.ToString("N0", CultureInfo.InvariantCulture) +
             " 三角面 · 每级至少减面 " + Settings.AutoMinSavingsPercent.ToString(CultureInfo.InvariantCulture) + "%" +
             (Settings.GenerateShadowLod ? " · " + ShadowLodSummary : "");
@@ -303,6 +305,15 @@ namespace LodStudio.ViewModels
             if (Settings.NoFacial) parts.Add("nofacial(≥" + Settings.NoFacialFromLevel.ToString(CultureInfo.InvariantCulture) + ")");
             if (Settings.SkipMainModel) parts.Add("跳过主模型");
             AdvancedSummary = string.Join(" · ", parts.ToArray());
+
+            var compact = new List<string> { profile };
+            if (Settings.AdaptiveTriangleBudget) compact.Add("均匀减面");
+            if (Settings.GenerateShadowLod) compact.Add("阴影");
+            if (Settings.AllowVertexUpdates) compact.Add("微调");
+            if (Settings.Workers > 0) compact.Add(Settings.Workers.ToString(CultureInfo.InvariantCulture) + " 路");
+            else if (compact.Count < 3) compact.Add("自动并行");
+            AdvancedSummaryCompact = string.Join(" · ", compact.Take(3).ToArray());
+
             Raise(nameof(AutoBudgetHint));
         }
 
@@ -1464,8 +1475,7 @@ namespace LodStudio.ViewModels
                 "Ctrl+Shift+O  导入工程文件夹\n" +
                 "Ctrl+F        搜索任务（Esc 清空）\n" +
                 "Ctrl+L        展开 / 折叠运行日志\n" +
-                "Ctrl+1~4      切换四大工作室页面\n" +
-                "Ctrl+,        打开策略中心的保真与减面\n" +
+                "Ctrl+,        打开独立设置窗口\n" +
                 "Ctrl+A        全选任务\n" +
                 "Delete        移除选中任务\n" +
                 "Ctrl+↑ / ↓    调整任务顺序\n" +

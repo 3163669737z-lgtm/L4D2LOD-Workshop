@@ -378,7 +378,8 @@ namespace LodStudio.Engine
                     }
 
                     e.Bodygroup = bgName;
-                    e.BodygroupIndex = st.BgIndex;   // 与旧版一致：一个 bodygroup 内所有 studio 共享同一个序号
+                    e.BodygroupIndex = st.BgIndex;
+                    e.IsBodygroupVariant = !nekoModel;
                     e.IncludeDepth = depth;
                     e.DeclaredLine = line + 1;
                     st.Info.Studios.Add(e);

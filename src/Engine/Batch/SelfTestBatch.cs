@@ -281,10 +281,56 @@ namespace LodStudio.Engine
             ctx.Assert(Build("--auto").NoFacial, "自动模式沿用设置中的 nofacial");
             ctx.Assert(!Build("--auto", "--facial", "--nofacial").NoFacial, "--facial 可关闭 nofacial");
 
-            foreach (string flag in new[] { "--no-backup", "--mode=1", "--mode=-1", "--levels=2" })
+            foreach (string flag in new[] { "--mode=1", "--mode=-1", "--levels=2" })
                 ctx.Assert(Build("--auto", flag) == null, "显式自动模式应拒绝 " + flag);
-            foreach (string flag in new[] { "--no-backup", "--mode=1", "--mode=-1" })
+            foreach (string flag in new[] { "--mode=1", "--mode=-1" })
                 ctx.Assert(Build(flag) == null, "自动模式应拒绝 " + flag);
+
+            var switchBeforePath = CommandLine.Parse(new[] { "--plan", "--force", "--nofacial", dir });
+            ctx.AssertEqual(dir, switchBeforePath.Paths.Single(), "布尔开关在路径前不应吞掉路径");
+            var boundsSettings = new AppSettings { AutoTargetTriangles = 1000 };
+            boundsSettings.Normalize();
+            ctx.AssertEqual(1000, boundsSettings.AutoTargetTriangles, "设置 Normalize 保留自动目标下界 1000");
+            boundsSettings.AutoTargetTriangles = 200000;
+            boundsSettings.Normalize();
+            ctx.AssertEqual(200000, boundsSettings.AutoTargetTriangles, "设置 Normalize 保留自动目标上界 200000");
+        }
+
+        [SelfTest("自动 LOD：真实写回遵循备份设置、备份目录和 --no-backup")]
+        public static void AutomaticBackupSettings(SelfTestContext ctx)
+        {
+            string previousSettingsDir = Environment.GetEnvironmentVariable(AppInfo.SettingsDirEnvVar);
+            try
+            {
+                foreach (var test in new[] { (Enabled: false, Override: false), (Enabled: true, Override: false),
+                    (Enabled: true, Override: true) })
+                {
+                    string dir = ctx.NewDir("batch_auto_backup");
+                    string settingsDir = Directory.CreateDirectory(Path.Combine(dir, "settings")).FullName;
+                    string backupDir = Path.Combine(dir, "backups");
+                    File.WriteAllText(Path.Combine(settingsDir, "settings.ini"),
+                        "BackupEnabled=" + (test.Enabled ? "1" : "0") + "\nBackupLocation=2\nBackupCustomDir=" + backupDir);
+                    Environment.SetEnvironmentVariable(AppInfo.SettingsDirEnvVar, settingsDir);
+
+                    WriteGridGlb(dir, 25);
+                    string qc = WriteQc(dir, "main", "mesh.glb");
+                    string original = File.ReadAllText(qc);
+                    var args = new List<string> { "--batch" };
+                    if (test.Override) args.Add("--no-backup");
+                    args.AddRange(new[] { qc, "--out", Path.Combine(dir, "out"), "--auto-target=1000", "--auto-min-savings=1" });
+                    ctx.AssertEqual(0, BatchCommand.RunBatch(CommandLine.Parse(args.ToArray())), "自动模式应成功写回");
+                    ctx.Assert(QcParser.Parse(qc).HasToolMarker, "实际写入 LOD");
+                    ctx.Assert(!File.Exists(qc + ".lodbak"), "原 QC 旁没有备份");
+                    if (test.Enabled && !test.Override)
+                        ctx.AssertEqual(original, File.ReadAllText(Path.Combine(backupDir, "main.qc.lodbak")), "指定目录保留原始 QC");
+                    else
+                        ctx.Assert(!Directory.Exists(backupDir), "关闭备份时不创建备份目录");
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(AppInfo.SettingsDirEnvVar, previousSettingsDir);
+            }
         }
 
         [SelfTest("批量：表情模型从计划第 2 档起减面（手动、自动、混合与纯表情）")]

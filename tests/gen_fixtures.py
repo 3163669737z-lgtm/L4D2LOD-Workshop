@@ -19,6 +19,7 @@
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -181,6 +182,28 @@ def plane_triangles(nx, ny):
             tri(a, c, d)
     return out
 
+def cylinder_triangles(radius, sides=96, rings=8):
+    """Coaxial surfaces with radial normals and flat axial strips that can be reduced safely."""
+    out = []
+
+    def tri(*points):
+        out.append("body")
+        for side, ring in points:
+            angle = 2 * math.pi * (side % sides) / sides
+            nx, ny = math.cos(angle), math.sin(angle)
+            x, y, z = radius * nx, radius * ny, 24 * ring / rings
+            out.append(f"0 {x:.8f} {y:.8f} {z:.8f} {nx:.8f} {ny:.8f} 0 "
+                       f"{side / sides:.8f} {ring / rings:.8f}")
+
+    for side in range(sides):
+        for ring in range(rings):
+            a, b = (side, ring), (side + 1, ring)
+            c, d = (side + 1, ring + 1), (side, ring + 1)
+            tri(a, b, c)
+            tri(a, c, d)
+    return out
+
+
 def build_projects(out):
     glb = os.path.join(out, "models")
     proj = os.path.join(out, "projects")
@@ -268,6 +291,12 @@ def build_projects(out):
         '''))
     write(os.path.join(smd, "批量编译.bat"), '@echo off\r\n"%~dp0..\\..\\nekomdl.exe" "%~dp0smd\\char.qc"\r\n')
 
+    layered = os.path.join(proj, "proj_layered")
+    write_smd(os.path.join(layered, "inner.smd"), cylinder_triangles(20.0))
+    write_smd(os.path.join(layered, "outer.smd"), cylinder_triangles(20.15))
+    write(os.path.join(layered, "main.qc"),
+          '$modelname "models/layered.mdl"\n$body "inner" "inner.smd"\n$body "outer" "outer.smd"\n')
+
     # ── proj_hand：手写 $lod ──
     hand = os.path.join(proj, "proj_hand")
     os.makedirs(hand, exist_ok=True)
@@ -330,6 +359,7 @@ def build_projects(out):
             "main": main,
             "loose": loose,
             "smd": smd,
+            "layered": layered,
             "hand": hand,
             "broken": broken,
             "empty": os.path.join(proj, "proj_empty"),

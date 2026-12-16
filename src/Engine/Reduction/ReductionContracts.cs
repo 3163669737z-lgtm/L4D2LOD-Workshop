@@ -14,6 +14,7 @@ namespace LodStudio.Engine
         /// <summary>LOD 切换距离，未指定时按目标比例使用原有预算。</summary>
         public double Distance;
         internal bool RequireFixedVertices;
+        internal string ClearancePath;
         /// <summary>负载权重（源文件字节数），用于按大文件放宽超时</summary>
         public long Weight;
 

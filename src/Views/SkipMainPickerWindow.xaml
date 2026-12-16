@@ -43,42 +43,29 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
-        <Grid Background="{DynamicResource Brush.Canvas}" IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Width="420" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top"
-                     Margin="-140,-140,0,0" Fill="{DynamicResource Brush.AuroraPrimary}" />
-            <Ellipse Width="460" Height="360" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                     Margin="0,0,-140,-140" Fill="{DynamicResource Brush.AuroraSecondary}" />
-        </Grid>
-
-        <Border x:Name="RootBorder" Background="{DynamicResource Brush.WindowGlass}"
+    <Grid Background="{DynamicResource Brush.Canvas}">
+        <Border x:Name="RootBorder" Background="{DynamicResource Brush.Canvas}"
                 BorderBrush="{DynamicResource Brush.WindowBorder}" BorderThickness="1">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="48" />
+                    <RowDefinition Height="46" />
                     <RowDefinition Height="54" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="58" />
+                    <RowDefinition Height="56" />
                 </Grid.RowDefinitions>
 
-                <!-- ═══════════ 标题栏 ═══════════ -->
-                <Grid Grid.Row="0" Background="{DynamicResource Brush.GlassHeader}">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                Margin="18,0,0,0">
-                        <Border Width="4" Height="18" CornerRadius="2" Background="{DynamicResource Brush.Signal}" VerticalAlignment="Center" />
-                        <TextBlock Text="选择要跳过的 QC" Style="{StaticResource Text.PageTitle}" Margin="10,0,0,0"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="SKIP MAIN MODEL" FontFamily="{StaticResource Font.Latin}"
-                                   FontSize="{StaticResource FS.BrandLatin}" Foreground="{DynamicResource Brush.InkFaint}"
-                                   Margin="10,3,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button x:Name="BtnCloseWindow" Style="{StaticResource WindowButtonClose}" Width="36" Height="34"
-                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                <!-- Header -->
+                <Grid Grid.Row="0" Background="Transparent">
+                    <TextBlock Text="选择要跳过的 QC" Style="{StaticResource Text.PageTitle}" HorizontalAlignment="Left"
+                               Margin="18,0,0,0" VerticalAlignment="Center" />
+                    <Button x:Name="BtnCloseWindow" Style="{StaticResource WindowButtonClose}" Width="32" Height="30"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
                             Click="OnCancelClick" ToolTip="关闭（Esc）"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <controls:Icon Kind="Close" Size="11" IconBrush="{DynamicResource Brush.InkSoft}" />
                     </Button>
-                    <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Brush.Line}" Opacity="0.65" />
+                    <Border Height="1" VerticalAlignment="Bottom" Margin="16,0" IsHitTestVisible="False"
+                            Background="{DynamicResource Brush.DividerFade}" />
                 </Grid>
 
                 <!-- ═══════════ 搜索 / 批量选择 ═══════════ -->
@@ -88,8 +75,45 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox x:Name="TxtSearch" Grid.Column="0" Style="{StaticResource Input.Text}" Width="340"
-                             Height="32" Tag="搜索路径 / QC 文件名…" VerticalContentAlignment="Center" />
+                    <Border Grid.Column="0" Width="340" Height="32" VerticalAlignment="Center" CornerRadius="8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource Brush.GlassSunken}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Brush.CardBorder}" />
+                                <Setter Property="BorderThickness" Value="1" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.LineStrong}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Signal}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <controls:Icon Kind="Search" Size="13" HorizontalAlignment="Left" Margin="10,0,0,0"
+                                           IconBrush="{DynamicResource Brush.InkFaint}" VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <TextBox x:Name="TxtSearch" Style="{StaticResource Input.Text}" BorderThickness="0" Height="Auto"
+                                     Background="Transparent" Margin="28,0,26,0" VerticalContentAlignment="Center"
+                                     FontSize="{StaticResource FS.Small}" Tag="搜索路径 / QC 文件名…"
+                                     AutomationProperties.Name="搜索路径或 QC 文件名" />
+                            <Button x:Name="BtnClearSearch" Width="20" Height="20" VerticalAlignment="Center"
+                                    HorizontalAlignment="Right" Margin="0,0,5,0" ToolTip="清空搜索"
+                                    AutomationProperties.Name="清空搜索" Click="OnClearSearchClick">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Btn.Icon}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TxtSearch}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <controls:Icon Kind="Close" Size="11" IconBrush="{DynamicResource Brush.InkSoft}" />
+                            </Button>
+                        </Grid>
+                    </Border>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnSelectAll" Style="{StaticResource Btn.Secondary}" Height="30" Padding="10,0" Content="全选" />
                         <Button x:Name="BtnSelectNone" Style="{StaticResource Btn.Bare}" Height="30" Padding="10,0" Content="全不选" Margin="6,0,0,0" />
@@ -110,8 +134,9 @@
                 </Border>
 
                 <!-- ═══════════ 底栏 ═══════════ -->
-                <Grid Grid.Row="3" Background="{DynamicResource Brush.GlassHeader}">
-                    <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Brush.Line}" Opacity="0.65" />
+                <Grid Grid.Row="3" Background="{DynamicResource Brush.GlassDock}">
+                    <Border Height="1" VerticalAlignment="Top" Margin="16,0" IsHitTestVisible="False"
+                            Background="{DynamicResource Brush.DividerFade}" />
                     <StackPanel VerticalAlignment="Center" Margin="18,0,220,0">
                         <TextBlock x:Name="TxtCount" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Brush.Ink}"
                                    Text="已选 0 / 共 0" />

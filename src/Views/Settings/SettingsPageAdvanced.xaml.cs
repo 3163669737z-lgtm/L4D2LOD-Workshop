@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using LodStudio.Controls;
 using LodStudio.Engine;
+using LodStudio.Services;
 using LodStudio.Views;
 
 namespace LodStudio.Views.Settings
@@ -36,6 +37,8 @@ namespace LodStudio.Views.Settings
             ChkAdaptiveBudget.Unchecked += OnAdaptiveBudgetChanged;
             ChkVertexUpdates.Checked += OnVertexUpdatesChanged;
             ChkVertexUpdates.Unchecked += OnVertexUpdatesChanged;
+            ChkAntiClipping.Checked += OnAntiClippingChanged;
+            ChkAntiClipping.Unchecked += OnAntiClippingChanged;
             TxtKeepOriginalModels.LostKeyboardFocus += delegate { SaveKeepOriginalModels(); };
             TxtKeepOriginalModels.KeyDown += OnKeepOriginalModelsKeyDown;
             ChkForce.Checked += OnForceChanged;
@@ -49,6 +52,7 @@ namespace LodStudio.Views.Settings
             ChkSkipMain.Checked += OnSkipMainChanged;
             ChkSkipMain.Unchecked += OnSkipMainChanged;
             BtnPickSkip.Click += OnPickSkip;
+            TxtCollapseBones.TextChanged += delegate { UpdateCollapseUi(); };
             TxtCollapseBones.LostKeyboardFocus += delegate { SaveCollapseBones(); };
             TxtCollapseBones.KeyDown += OnCollapseBonesKeyDown;
             BtnFillL4d2Hands.Click += OnFillL4d2Hands;
@@ -82,11 +86,13 @@ namespace LodStudio.Views.Settings
                 SegProfile.SelectedIndex = Settings.EffectiveReductionProfile();
                 ChkAdaptiveBudget.IsChecked = Settings.AdaptiveTriangleBudget;
                 ChkVertexUpdates.IsChecked = Settings.AllowVertexUpdates;
+                ChkAntiClipping.IsChecked = Settings.AntiClipping;
                 TxtKeepOriginalModels.Text = Settings.KeepOriginalModels;
                 ChkForce.IsChecked = Settings.ForceOverwriteLod;
                 ChkCompile.IsChecked = Settings.CompileAfter;
                 ChkNofacial.IsChecked = Settings.NoFacial;
                 TxtNoFacialFrom.Text = Settings.NoFacialFromLevel.ToString(CultureInfo.InvariantCulture);
+                UpdateNofacialUi();
                 ChkShadowLod.IsChecked = Settings.GenerateShadowLod;
                 SegShadowMode.SelectedIndex = Settings.ShadowLodMode;
                 TxtShadowRatio.Text = ShadowRatioPercent.ToString(CultureInfo.InvariantCulture);
@@ -95,6 +101,7 @@ namespace LodStudio.Views.Settings
                 ChkSkipMain.IsChecked = Settings.SkipMainModel;
                 TxtCollapseBones.Text = Settings.CollapseBones;
                 TxtCollapseFrom.Text = Settings.CollapseBonesFromLevel.ToString(CultureInfo.InvariantCulture);
+                UpdateCollapseUi();
                 TxtAutoTarget.Text = Settings.AutoTargetTriangles.ToString(CultureInfo.InvariantCulture);
                 TxtAutoMinSavings.Text = Settings.AutoMinSavingsPercent.ToString(CultureInfo.InvariantCulture);
                 TxtWorkers.Text = Settings.Workers.ToString(CultureInfo.InvariantCulture);
@@ -127,6 +134,13 @@ namespace LodStudio.Views.Settings
             Apply(false);
         }
 
+        private void OnAntiClippingChanged(object sender, RoutedEventArgs e)
+        {
+            if (Syncing || Settings == null) return;
+            Settings.AntiClipping = ChkAntiClipping.IsChecked == true;
+            Apply(false);
+        }
+
         private void OnKeepOriginalModelsKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter) return;
@@ -155,7 +169,7 @@ namespace LodStudio.Views.Settings
             if (Syncing || Settings == null) return;
             Settings.CompileAfter = ChkCompile.IsChecked == true;
             if (Settings.CompileAfter && string.IsNullOrEmpty(Settings.NekomdlPath))
-                Win.Shell.Toast("已开启试编译", "还需要在「引擎」页指定 nekomdl.exe，否则运行时会被拦下", ToastTone.Warn);
+                Win.Shell.Toast("已开启试编译", "还需要在「引擎与编译」页指定编译器路径，否则运行时会被拦下", ToastTone.Warn);
             Apply(false);
         }
 
@@ -163,13 +177,24 @@ namespace LodStudio.Views.Settings
         {
             if (Syncing || Settings == null) return;
             Settings.NoFacial = ChkNofacial.IsChecked == true;
+            UpdateNofacialUi();
             Apply(false);
+        }
+
+        private bool ShouldAnimateReveal => !Syncing && IsLoaded && Win != null && Win.AnimationsEnabled;
+
+        private void UpdateNofacialUi()
+        {
+            bool on = ChkNofacial.IsChecked == true;
+            PanelNoFacialFrom.IsEnabled = on;
+            UiMotion.AnimateParentChildReveal(PanelNoFacialFrom, on, ShouldAnimateReveal);
         }
 
         private void OnShadowLodChanged(object sender, RoutedEventArgs e)
         {
             if (Syncing || Settings == null) return;
             Settings.GenerateShadowLod = ChkShadowLod.IsChecked == true;
+            RefreshShadowPanels();
             Apply(false);
         }
 
@@ -183,9 +208,13 @@ namespace LodStudio.Views.Settings
 
         private void RefreshShadowPanels()
         {
+            bool on = ChkShadowLod.IsChecked == true;
+            bool animate = ShouldAnimateReveal;
+            PanelShadowSub.IsEnabled = on;
+            UiMotion.AnimateParentChildReveal(PanelShadowSub, on, animate);
             bool reuse = Settings.ShadowLodMode == (int)ShadowLodMode.ReuseExistingLod;
-            PanelShadowRatio.Visibility = reuse ? Visibility.Collapsed : Visibility.Visible;
-            PanelShadowReuse.Visibility = reuse ? Visibility.Visible : Visibility.Collapsed;
+            UiMotion.AnimateParentChildReveal(PanelShadowRatio, on && !reuse, animate && on);
+            UiMotion.AnimateParentChildReveal(PanelShadowReuse, on && reuse, animate && on);
         }
 
         private void OnCollapseBonesKeyDown(object sender, KeyEventArgs e)
@@ -205,9 +234,17 @@ namespace LodStudio.Views.Settings
         {
             if (Syncing || Settings == null) return;
             string bones = TxtCollapseBones.Text.Trim();
+            UpdateCollapseUi();
             if (bones == Settings.CollapseBones) return;
             Settings.CollapseBones = bones;
             Apply(false);
+        }
+
+        private void UpdateCollapseUi()
+        {
+            bool hasBones = !string.IsNullOrWhiteSpace(TxtCollapseBones.Text);
+            PanelCollapseFrom.IsEnabled = hasBones;
+            UiMotion.AnimateParentChildReveal(PanelCollapseFrom, hasBones, ShouldAnimateReveal);
         }
 
         private void OnSkipMainChanged(object sender, RoutedEventArgs e)
@@ -228,17 +265,11 @@ namespace LodStudio.Views.Settings
 
             BtnPickSkip.IsEnabled = on;
             PanelSkip.IsEnabled = on;
-            if (!on)
-            {
-                TxtSkipCount.Text = "先开启「跳过主模型」才能选择";
-                TxtSkipCount.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkFaint");
-                TxtSkipHint.Text = "关闭状态下清单会保留，但不会生效。";
-                TxtSkipHint.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkFaint");
-                return;
-            }
+            UiMotion.AnimateParentChildReveal(PanelSkip, on, ShouldAnimateReveal);
+            if (!on) return;
             if (count == 0)
             {
-                TxtSkipCount.Text = "还没有选择：只跳过清单里的 QC，其它照常生成";
+                TxtSkipCount.Text = "未选择 QC";
                 TxtSkipCount.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkFaint");
             }
             else
@@ -246,7 +277,7 @@ namespace LodStudio.Views.Settings
                 TxtSkipCount.Text = "已选择 " + count.ToString(CultureInfo.InvariantCulture) + " 个 QC";
                 TxtSkipCount.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkSoft");
             }
-            TxtSkipHint.Text = "只跳过这些 QC 里 $model 的主模型；$body / $bodygroup 的 LOD 仍会生成。";
+            TxtSkipHint.Text = "仅跳过所选 QC 的 $model，其余部件照常减面。";
             TxtSkipHint.SetResourceReference(TextBlock.ForegroundProperty, "Brush.InkFaint");
         }
 

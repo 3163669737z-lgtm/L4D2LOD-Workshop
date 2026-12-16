@@ -14,7 +14,7 @@ namespace LodStudio
         public const string Subtitle = "L4D2 自动 LOD 工具";
         public static readonly string Version = typeof(AppInfo).Assembly.GetName().Version.ToString(3);
         public static readonly string DisplayVersion = "v" + Version;
-        public const string Build = "2026.11";
+        public const string Build = "2026.12";
 
         /// <summary>窗口标题用</summary>
         public static string TitleText { get { return "远景工坊 · L4D2 自动 LOD 工具  " + DisplayVersion; } }

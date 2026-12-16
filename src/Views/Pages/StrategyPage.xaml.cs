@@ -118,9 +118,9 @@ namespace LodStudio.Views.Pages
                 thumb.RenderTransform = offset;
             }
 
-            double travel = 18 * (toggle.IsChecked == true ? -1 : 1);
+            double travel = 16 * (toggle.IsChecked == true ? -1 : 1);
             var animation = UiMotion.WithRefreshFrameRate(new DoubleAnimation(currentX + travel, 0,
-                TimeSpan.FromMilliseconds(180))
+                TimeSpan.FromMilliseconds(140))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
                 FillBehavior = FillBehavior.Stop
@@ -131,25 +131,7 @@ namespace LodStudio.Views.Pages
 
         protected void MountPrismCards(params Border[] cards)
         {
-            foreach (var card in cards)
-            {
-                var content = card.Child;
-                card.Child = null;
-                var surface = new Grid();
-                surface.Children.Add(content);
-
-                var margin = new Thickness(
-                    -card.Padding.Left - card.BorderThickness.Left, -card.Padding.Top - card.BorderThickness.Top,
-                    -card.Padding.Right - card.BorderThickness.Right, -card.Padding.Bottom - card.BorderThickness.Bottom);
-                var rim = new PrismRimOverlay { CornerRadius = card.CornerRadius.TopLeft, Margin = margin };
-                var ripple = new PrismRippleLayer { Margin = margin, ClipToBounds = true };
-                surface.Children.Add(ripple);
-                surface.Children.Add(rim);
-                card.Child = surface;
-
-                PrismRimOverlay.Attach(card, rim, () => PrismEffectsEnabled);
-                PrismRippleLayer.AttachClickRipple(card, ripple, () => PrismEffectsEnabled);
-            }
+            // Clean flat studio cards — no rainbow prism borders or ripple overlays.
         }
 
         protected void RevealChild(FrameworkElement child, bool show, bool animate)

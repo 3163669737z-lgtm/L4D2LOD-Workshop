@@ -134,7 +134,7 @@ namespace LodStudio.ViewModels
                     if (!RequestStillCurrent(request)) return;
                 }
 
-                bool modifiesQc = PlanPreviewViewModel.ModifiesQc(plan, options);
+                bool modifiesQc = plan.ModifiesQc(options);
                 if (modifiesQc || plan.PendingWrappers.Count > 0 || options.CompileAfter)
                 {
                     FinishActivity("等待写入确认", PlanPreviewViewModel.WriteSummary(plan, options), "Signal");
@@ -183,7 +183,7 @@ namespace LodStudio.ViewModels
             }
 
             var options = BuildRunOptions(rootDir ?? AppInfo.ExeDir);
-            int backupLocation = options.BackupEnabled && Settings.BackupEnabled ? Settings.BackupLocation : 0;
+            int backupLocation = options.BackupEnabled ? Settings.BackupLocation : 0;
             var locations = new AppSettings
             {
                 BackupLocation = backupLocation,
@@ -217,6 +217,7 @@ namespace LodStudio.ViewModels
                 AutoMinSavingsPercent = Settings.AutoMinSavingsPercent,
                 AdaptiveTriangleBudget = Settings.AdaptiveTriangleBudget,
                 AllowVertexUpdates = Settings.AllowVertexUpdates,
+                AntiClipping = Settings.AntiClipping,
                 KeepOriginalModels = Settings.KeepOriginalModels,
                 Force = writesQc && Settings.ForceOverwriteLod,
                 CompileAfter = compile,
@@ -231,7 +232,7 @@ namespace LodStudio.ViewModels
                     : new HashSet<string>(StringComparer.OrdinalIgnoreCase),
                 MinTriangles = Settings.AdaptiveTriangleBudget ? 0 : Settings.MinTriangles,
                 OutputMode = mode,
-                BackupEnabled = writesQc && (auto || Settings.BackupEnabled),
+                BackupEnabled = writesQc && Settings.BackupEnabled,
                 ProjectRoot = rootDir
             };
         }
@@ -240,7 +241,7 @@ namespace LodStudio.ViewModels
         {
             var options = request.Options;
             options.ReportDir = OutputLocations.ResolveReportDir(request.Locations, FirstQcDir(plan));
-            options.BackupCentralBaseDir = PlanPreviewViewModel.ModifiesQc(plan, options) && options.BackupEnabled
+            options.BackupCentralBaseDir = plan.ModifiesQc(options) && options.BackupEnabled
                 ? OutputLocations.ResolveBackupBaseDir(request.Locations) : null;
 
             var files = plan.Models.Where(m => m.Jobs.Count > 0 || m.ShadowJob != null).Select(m => m.Path)
@@ -248,7 +249,7 @@ namespace LodStudio.ViewModels
             if (options.OutputMode != OutputMode.CollectionOnly)
             {
                 files = files.Concat(plan.QcPlans
-                    .Where(q => !q.IsStandalone && (q.Action == BatchQcAction.Process || PlanPreviewViewModel.RemovesOldBlock(plan, q, options)))
+                    .Where(q => !q.IsStandalone && (q.Action == BatchQcAction.Process || plan.RemovesOldBlock(q, options)))
                     .Select(q => options.OutputMode == OutputMode.InPlace && q.Info != null
                         ? QcWriter.ResolveHostFile(q.Info, options.SkipMainModel && options.SkipMainQcPaths.Contains(q.QcPath))
                         : q.QcPath));
@@ -290,6 +291,7 @@ namespace LodStudio.ViewModels
                        a.ShadowLodMode == b.ShadowLodMode && a.ShadowLodReuseLevel == b.ShadowLodReuseLevel &&
                        a.AutoTargetTriangles == b.AutoTargetTriangles && a.AutoMinSavingsPercent == b.AutoMinSavingsPercent &&
                        a.AdaptiveTriangleBudget == b.AdaptiveTriangleBudget && a.AllowVertexUpdates == b.AllowVertexUpdates &&
+                       a.AntiClipping == b.AntiClipping &&
                        a.MinTriangles == b.MinTriangles && a.KeepOriginalModels == b.KeepOriginalModels &&
                        a.NoFacial == b.NoFacial && a.NoFacialFromLevel == b.NoFacialFromLevel &&
                        a.CollapseBones == b.CollapseBones && a.CollapseBonesFromLevel == b.CollapseBonesFromLevel &&

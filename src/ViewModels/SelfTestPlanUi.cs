@@ -50,7 +50,7 @@ namespace LodStudio.ViewModels
             ctx.Assert(vm.IsStale && !vm.CanStartFromPlan, "过期计划不能开始生成");
         }
 
-        [SelfTest("计划视图：自动模式沿用表情、覆盖和试编译开关")]
+        [SelfTest("计划视图：自动模式沿用表情、覆盖、试编译和备份开关")]
         public static void AutomaticToolSettings(SelfTestContext ctx)
         {
             var settings = new AppSettings
@@ -67,6 +67,11 @@ namespace LodStudio.ViewModels
             var options = shell.BuildRunOptions(ctx.Root);
             ctx.Assert(options.Automatic && options.OutputMode == OutputMode.InPlace && options.BackupEnabled,
                 "自动模式写回原 QC 并备份");
+            settings.BackupEnabled = false;
+            var withoutBackup = shell.BuildRunOptions(ctx.Root);
+            ctx.Assert(withoutBackup.Automatic && withoutBackup.OutputMode == OutputMode.InPlace && !withoutBackup.BackupEnabled,
+                "关闭备份后自动模式仍写回原 QC，但关闭备份");
+            settings.BackupEnabled = true;
             ctx.Assert(options.NoFacial && options.Force && options.CompileAfter, "自动模式应用工具开关");
             ctx.AssertEqual(2, options.NoFacialFromLevel, "沿用 nofacial 起始档");
             ctx.AssertEqual(settings.NekomdlPath, options.NekomdlPath, "试编译传入编译器路径");

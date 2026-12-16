@@ -12,7 +12,7 @@ namespace LodStudio.Controls
     /// </summary>
     public sealed class RatioBar : FrameworkElement
     {
-        private const double HandleInset = 6.5;
+        private const double HandleInset = 7.0;
         private readonly Action<double> _onBloomFrame;
         private double _ratio = 1.0;
         private double _activeLevel;
@@ -120,71 +120,47 @@ namespace LodStudio.Controls
             double w = ActualWidth, h = ActualHeight;
             if (w < 12 || h < 8) return;
 
-            var track = TryFindResource("Brush.Sunken") as Brush ?? Brushes.LightGray;
-            var line = TryFindResource("Brush.Line") as Brush ?? Brushes.Gray;
-            var lineStrong = TryFindResource("Brush.LineStrong") as Brush ?? Brushes.Gray;
-            var tick = TryFindResource("Brush.Tick") as Brush ?? lineStrong;
+            var track = TryFindResource("Brush.Panel") as Brush ?? Brushes.LightGray;
+            var subtleLine = TryFindResource("Brush.CardBorder") as Brush ?? Brushes.Gray;
+            var neutralFill = TryFindResource("Brush.InkSoft") as Brush ?? Brushes.Gray;
             var signalSolid = TryFindResource("Brush.Signal") as Brush ?? Brushes.Orange;
-            var signal = TryFindResource("Brush.SignalGrad") as Brush ?? signalSolid;
-            var signalGlow = TryFindResource("Brush.SignalGlow") as Brush ?? Brushes.Transparent;
             var panel = TryFindResource("Brush.Panel") as Brush ?? Brushes.White;
 
             double level = CanAnimate ? _activeLevel : ActiveTarget;
             double bloom = level * level * (3 - 2 * level);
-            double trackH = 5 + bloom;
+            double trackH = 4 + bloom * 0.6;
             double y = (h - trackH) / 2.0;
-            double knobR = 5.5 + bloom;
+            double knobR = 4.6 + bloom * 0.8;
             double usable = Math.Max(1, w - HandleInset * 2);
 
-            // 背景轨道
-            dc.DrawRoundedRectangle(track, new Pen(line, 0.8), new Rect(0, y, w, trackH), trackH / 2, trackH / 2);
+            // Clean track
+            dc.DrawRoundedRectangle(track, new Pen(subtleLine, 0.8), new Rect(0, y, w, trackH), trackH / 2, trackH / 2);
 
-            // 填充条
+            // 90/8/2 discipline: calm monochrome at rest, accent only on hover/drag/focus
             double cx = HandleInset + usable * _ratio;
             double fillW = Math.Min(w, Math.Max(trackH, cx));
             var fillRect = new Rect(0, y, fillW, trackH);
-            dc.DrawRoundedRectangle(lineStrong, null, fillRect, trackH / 2, trackH / 2);
-            if (bloom > 0)
+            dc.PushOpacity(0.55);
+            dc.DrawRoundedRectangle(neutralFill, null, fillRect, trackH / 2, trackH / 2);
+            dc.Pop();
+            if (bloom > 0.01)
             {
                 dc.PushOpacity(bloom);
-                dc.DrawRoundedRectangle(signalGlow, null, new Rect(0, y - 1.5, fillW, trackH + 3), (trackH + 3) / 2, (trackH + 3) / 2);
-                dc.DrawRoundedRectangle(signal, null, fillRect, trackH / 2, trackH / 2);
+                dc.DrawRoundedRectangle(signalSolid, null, fillRect, trackH / 2, trackH / 2);
                 dc.Pop();
             }
 
-            var tickPen = new Pen(tick, 1);
-            dc.PushOpacity(0.65);
-            for (int i = 1; i <= 3; i++)
-            {
-                double x = HandleInset + usable * i / 4;
-                dc.DrawLine(tickPen, new Point(x, y + trackH + 0.5), new Point(x, y + trackH + 3.5));
-            }
-            dc.Pop();
-
-            // 圆形操控把手 + 外圈柔光
+            // Crisp tactile circular thumb
             var center = new Point(cx, h / 2.0);
-            if (signalGlow is SolidColorBrush glow)
-            {
-                Color color = glow.Color;
-                var aura = new RadialGradientBrush(color, Color.FromArgb(0, color.R, color.G, color.B));
-                double auraR = knobR + 2.5 + bloom * 2;
-                dc.PushOpacity(0.42 + bloom * 0.58);
-                dc.DrawEllipse(aura, null, center, auraR, auraR);
-                dc.Pop();
-            }
-            dc.DrawEllipse(panel, new Pen(lineStrong, 1.4), center, knobR, knobR);
-            const double coreRadius = 2.7;
-            dc.DrawEllipse(lineStrong, null, center, coreRadius, coreRadius);
-            if (bloom > 0)
+            dc.DrawEllipse(panel, new Pen(neutralFill, 1.5), center, knobR, knobR);
+            dc.DrawEllipse(neutralFill, null, center, 1.3, 1.3);
+            if (bloom > 0.01)
             {
                 dc.PushOpacity(bloom);
-                dc.DrawEllipse(null, new Pen(signalSolid, 1.7), center, knobR, knobR);
-                dc.DrawEllipse(signal, null, center, coreRadius, coreRadius);
+                dc.DrawEllipse(panel, new Pen(signalSolid, 1.8), center, knobR, knobR);
+                dc.DrawEllipse(signalSolid, null, center, 2.1, 2.1);
                 dc.Pop();
             }
-            dc.PushOpacity(0.55 + bloom * 0.35);
-            dc.DrawEllipse(Brushes.FloralWhite, null, new Point(cx - 0.65, center.Y - 0.8), 0.95, 0.95);
-            dc.Pop();
         }
 
         protected override void OnMouseEnter(MouseEventArgs e)

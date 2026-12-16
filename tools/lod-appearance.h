@@ -102,6 +102,14 @@ struct BoneWeights
 	}
 };
 
+struct Clearance
+{
+	float inward = INFINITY;
+	float outward = INFINITY;
+	bool locked = false;
+	bool contact() const { return locked || std::isfinite(inward) || std::isfinite(outward); }
+};
+
 struct Geometry
 {
 	const std::vector<Attr>& positions;
@@ -124,6 +132,30 @@ struct Geometry
 	bool coarseCorrespondence;
 	int fidelityMode;
 	bool shadowMode;
+	const std::vector<Clearance>* clearance;
+
+	Clearance clearanceFor(const Face& face) const
+	{
+		Clearance result;
+		if (clearance)
+			for (unsigned int i : face.vertices)
+			{
+				const Clearance& c = (*clearance)[i];
+				result.inward = std::min(result.inward, c.inward);
+				result.outward = std::min(result.outward, c.outward);
+				result.locked |= c.locked;
+			}
+		return result;
+	}
+
+	bool blended(unsigned int i, float threshold) const
+	{
+		if (weights.empty()) return false;
+		int influences = 0;
+		for (int k = 0; k < 4; ++k)
+			influences += weights[i].f[k] > threshold;
+		return influences > 1;
+	}
 
 	Vec3 position(unsigned int i) const { return (xyz(positions[i]) - origin) * inverseScale; }
 	const float* vertexAttributes(unsigned int i) const { return &attributes[i * attributeStride]; }
@@ -241,6 +273,9 @@ inline Vec3 closestBarycentric(const Face& face, Vec3 point)
 
 struct Sample
 {
+	bool contact = false;
+	bool toOriginal = false;
+	Clearance clearance;
 	Vec3 point;
 	Vec3 normal;
 	std::array<float, 8> attributes;
@@ -290,7 +325,24 @@ inline bool skinMatches(const Geometry& geometry, const Sample& sample, const Fa
 			total += sample.skin.weights[i];
 		for (size_t i = 0; i < other.count; ++i)
 			total += other.weights[i];
-		if (total - 2 * sample.skin.sharedWeight(other) > 0.22f + 0.065f * std::min(density, 2.65f))
+		bool contact = sample.contact || geometry.clearanceFor(to).contact();
+		float tolerance = contact ? 0.12f + 0.03f * std::min(density, 2.f) : 0.22f + 0.065f * std::min(density, 2.65f);
+		auto dominant = [](const BoneWeights& skin) {
+			size_t best = 0;
+			for (size_t i = 1; i < skin.count; ++i)
+				if (skin.weights[i] > skin.weights[best] ||
+				    (skin.weights[i] == skin.weights[best] && skin.indices[i] < skin.indices[best]))
+					best = i;
+			return best;
+		};
+		if (contact && sample.skin.count && other.count)
+		{
+			size_t domA = dominant(sample.skin), domB = dominant(other);
+			if (sample.skin.weights[domA] >= 0.65f && other.weights[domB] >= 0.65f &&
+			    sample.skin.indices[domA] != other.indices[domB])
+				return false;
+		}
+		if (total - 2 * sample.skin.sharedWeight(other) > tolerance)
 			return false;
 	}
 	return true;
@@ -502,7 +554,14 @@ private:
 				continue;
 			Vec3 barycentric = closestBarycentric(face, sample.point);
 			Vec3 delta = interpolatePosition(face, barycentric) - sample.point;
-			if (dot(delta, delta) <= maxDistanceSquared && appearanceMatches(geometry, from, sample, face, barycentric))
+			const Clearance limit = sample.toOriginal ? geometry.clearanceFor(face) : sample.clearance;
+			auto withinClearance = [&](Vec3 difference) {
+				float offset = sample.toOriginal ? -dot(difference, face.geometricNormal) : dot(difference, from.geometricNormal);
+				const float epsilon = 1e-7f;
+				return offset >= -limit.inward * geometry.inverseScale - epsilon &&
+				       offset <= limit.outward * geometry.inverseScale + epsilon;
+			};
+			if (dot(delta, delta) <= maxDistanceSquared && withinClearance(delta) && appearanceMatches(geometry, from, sample, face, barycentric))
 				return true;
 
 			// Also test the same point in the texture chart. A small displacement
@@ -522,7 +581,7 @@ private:
 				continue;
 			barycentric = {1 - y - z, y, z};
 			delta = interpolatePosition(face, barycentric) - sample.point;
-			if (dot(delta, delta) <= geometry.uvProjectionRadiusSquared &&
+			if (dot(delta, delta) <= geometry.uvProjectionRadiusSquared && withinClearance(delta) &&
 			    appearanceMatches(geometry, from, sample, face, barycentric))
 				return true;
 		}
@@ -617,6 +676,9 @@ inline bool compareSamples(const Geometry& sourceGeometry, const Surface& from,
 			Sample sample = {};
 			sample.point = interpolatePosition(face, probe);
 			sample.barycentric = probe;
+			sample.toOriginal = checkNewFaces;
+			sample.clearance = sourceGeometry.clearanceFor(face);
+			sample.contact = sample.clearance.contact();
 			sample.skin = sourceGeometry.interpolateSkin(face, probe);
 			if (!sourceGeometry.shadowMode)
 			{
@@ -810,7 +872,7 @@ inline void tryVertexUpdates(ValidationResult& result, const std::vector<unsigne
 		Geometry updated = {positions, attributes, geometry.joints, geometry.weights,
 			geometry.localToSource, geometry.colorStream, geometry.tangentStream, geometry.additionalUvs, geometry.attributeStride,
 			geometry.hasNormals, geometry.hasUv, geometry.hasNormalMap, geometry.origin, geometry.inverseScale,
-			geometry.densityTolerance, 0, 0, false, geometry.fidelityMode, false};
+			geometry.densityTolerance, 0, 0, false, geometry.fidelityMode, false, geometry.clearance};
 		const Surface candidate(updated, indices);
 		if (!compareSamples(updated, candidate, geometry, original, radius * radius, attemptLocks, true, &changed) ||
 		    !compareSamples(geometry, original, updated, candidate, radius * radius, attemptLocks, false, &changed))
@@ -1216,7 +1278,8 @@ public:
 // while comparing its output to the immutable source in both directions.
 inline void tryWholePrimitive(std::vector<unsigned int>& best, const std::vector<unsigned int>& source,
 	const std::vector<std::vector<unsigned int> >& islands, const Geometry& geometry,
-	const float* weights, float ratio, float error, unsigned int options, float strength, bool opaque)
+	const float* weights, float ratio, float error, unsigned int options, float strength, bool opaque,
+	std::vector<unsigned char> locks)
 {
 	size_t target = std::max(size_t(3), size_t(std::ceil(source.size() / 3 * ratio)) * 3);
 	if (best.size() <= target + 6)
@@ -1226,7 +1289,6 @@ inline void tryWholePrimitive(std::vector<unsigned int>& best, const std::vector
 	ProjectedOutline outline;
 	outline.prepare(original);
 	auto support = outlineSupports(geometry, source, true);
-	std::vector<unsigned char> locks(geometry.positions.size());
 	for (const Face& face : original.faces)
 	{
 		auto attrs = geometry.interpolate(face, {1.f/3, 1.f/3, 1.f/3});
@@ -1384,6 +1446,11 @@ inline ValidationResult reduce(const std::vector<unsigned int>& source, const Ge
 	bool materialBoundaryLocked = sharedMaterialBorders;
 	bool permissive = geometry.shadowMode;
 	bool preserveFolds = true;
+	const bool tightContact = geometry.clearance && std::any_of(geometry.clearance->begin(), geometry.clearance->end(),
+		[&](const Clearance& c) {
+			float limit = std::min(c.inward, c.outward);
+			return c.locked || (std::isfinite(limit) && limit * geometry.inverseScale < 0.02f);
+		});
 	bool normalizeOutline = false;
 	float boundaryTolerance = 0;
 	float outlineTolerance = 0;
@@ -1784,7 +1851,7 @@ inline ValidationResult reduce(const std::vector<unsigned int>& source, const Ge
 					projectedTolerance = 0.022f + 0.014f * distance;
 					outlineTolerance = std::min(outlineTolerance, 0.016f);
 				}
-				preserveFolds = false;
+				preserveFolds = tightContact;
 				search(costs.data(), proposalError * 4.f, 8, locks);
 				for (size_t k = 0; k < 3; ++k)
 					costs[k] *= 0.5f;
@@ -1823,7 +1890,11 @@ inline ValidationResult reduce(const std::vector<unsigned int>& source, const Ge
 	if (!seamLocks.empty())
 	{
 		for (size_t i = 0; i < anchored.size(); ++i)
+		{
 			anchored[i] |= seamLocks[i];
+			if (geometry.blended(unsigned(i), 0.05f) || (geometry.clearance && (*geometry.clearance)[i].contact()))
+				anchored[i] |= meshopt_SimplifyVertex_Lock;
+		}
 		tryVertexUpdates(result, source, geometry, original, weights, anchored, target, minimum, error, options);
 	}
 	return result;

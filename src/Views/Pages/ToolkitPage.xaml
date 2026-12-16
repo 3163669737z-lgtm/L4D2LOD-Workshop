@@ -45,53 +45,55 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,14">
-            <TextBlock Style="{StaticResource Studio.PageEyebrow}" Text="TOOLKIT" />
-            <TextBlock Style="{StaticResource Studio.PageTitle}" Margin="0,3,0,4" Text="维护与环境" />
-            <TextBlock Style="{StaticResource Studio.PageSub}" Text="随时把修改过的 QC 还原回原样、清理残留的无用 LOD 文件，或给编译器与本地运行环境做一次全面体检。" />
-            <Border Style="{StaticResource Studio.SubTabHost}" HorizontalAlignment="Left" Margin="0,14,0,0">
+        <Grid MaxWidth="960" Margin="0,4,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Studio.PageTitle}" Text="维护与环境" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Style="{StaticResource Studio.SubTabHost}" VerticalAlignment="Center">
                 <Grid x:Name="SubTabTrack" ClipToBounds="True">
                     <Border x:Name="SubTabIndicator" Style="{StaticResource Studio.SubTabIndicator}" />
                     <StackPanel x:Name="SubTabButtons" Orientation="Horizontal">
-                        <Button Style="{StaticResource Studio.SubTabButton}" Content="备份、报告与清理" />
-                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="4,0,0,0" Content="编译器与环境体检" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Content="备份与清理" />
+                        <Button Style="{StaticResource Studio.SubTabButton}" Margin="3,0,0,0" Content="环境体检" />
                     </StackPanel>
                 </Grid>
             </Border>
-        </StackPanel>
+        </Grid>
         <ScrollViewer x:Name="SubPageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <Grid Margin="0,0,8,0">
+            <Grid MaxWidth="960" Margin="0,0,0,16">
                 <StackPanel x:Name="MaintenancePanel">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="16" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="RestoreCard" Style="{StaticResource Studio.HeroActionCard}">
                             <DockPanel>
-                                <Button DockPanel.Dock="Bottom" Style="{StaticResource Btn.Primary}" HorizontalAlignment="Left"
+                                <Button DockPanel.Dock="Bottom" Style="{StaticResource Btn.Secondary}" HorizontalAlignment="Left"
                                         Margin="0,12,0,0" Content="选择目录并还原…" Click="OnRestoreClick" />
                                 <StackPanel>
-                                    <controls:Icon x:Name="RestoreIcon" Kind="Restore" Size="25" HorizontalAlignment="Left"
-                                                   IconBrush="{DynamicResource Brush.Signal}" />
-                                    <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,8,0,4" Text="一键还原原始 QC" />
+                                    <controls:Icon x:Name="RestoreIcon" Kind="Restore" Size="20" HorizontalAlignment="Left"
+                                                   IconBrush="{DynamicResource Brush.InkSoft}" />
+                                    <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,8,0,4" Text="还原原始 QC" />
                                     <TextBlock Style="{StaticResource Studio.PageSub}"
-                                               Text="不满意当前的远景效果？选中工程目录，就能把 .lodbak 备份里的原始 QC 安全恢复回去。" />
+                                               Text="选中工程目录，从 .lodbak 备份恢复原始 QC。" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
                         <Border x:Name="CleanCard" Grid.Column="2" Style="{StaticResource Studio.HeroActionCard}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Bottom" Style="{StaticResource Btn.Secondary}" HorizontalAlignment="Left"
-                                        Margin="0,12,0,0" Content="扫描并清理冗余文件…" Click="OnCleanClick" />
+                                        Margin="0,12,0,0" Content="扫描冗余文件…" Click="OnCleanClick" />
                                 <StackPanel>
-                                    <controls:Icon x:Name="CleanIcon" Kind="Trash" Size="25" HorizontalAlignment="Left"
-                                                   IconBrush="{DynamicResource Brush.Signal}" />
-                                    <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,8,0,4" Text="清理未引用的旧 LOD 文件" />
+                                    <controls:Icon x:Name="CleanIcon" Kind="Trash" Size="20" HorizontalAlignment="Left"
+                                                   IconBrush="{DynamicResource Brush.InkSoft}" />
+                                    <TextBlock Style="{StaticResource Studio.SectionTitle}" Margin="0,8,0,4" Text="清理旧 LOD 文件" />
                                     <TextBlock Style="{StaticResource Studio.PageSub}"
-                                               Text="自动核对目录里所有 QC 的引用关系，找出不再使用的残留 _lod 模型文件，确认后再安全清理。" />
+                                               Text="核对目录内 QC 引用关系，确认后清理未引用的 _lod 模型。" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -170,8 +172,15 @@
                 </StackPanel>
 
                 <StackPanel x:Name="EnvironmentPanel" Visibility="Collapsed">
-                    <UniformGrid Columns="3">
-                        <Border x:Name="ReductionStatusCard" Style="{StaticResource Studio.SectionCard}" Margin="0,0,8,12">
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="ReductionStatusCard" Grid.Column="0" Style="{StaticResource Studio.SectionCard}" Margin="0">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="内置减面引擎" />
                                 <DockPanel Margin="0,6,0,4">
@@ -182,7 +191,7 @@
                                 <TextBlock Style="{StaticResource Studio.PageSub}" Text="内嵌 meshoptimizer，无需安装 Blender。" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="CompilerStatusCard" Style="{StaticResource Studio.SectionCard}" Margin="4,0,4,12">
+                        <Border x:Name="CompilerStatusCard" Grid.Column="2" Style="{StaticResource Studio.SectionCard}" Margin="0">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="模型编译器" />
                                 <DockPanel Margin="0,6,0,4">
@@ -193,7 +202,7 @@
                                 <TextBlock Style="{StaticResource Studio.PageSub}" Text="仅开启试编译时才需要 nekomdl.exe。" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="PermissionStatusCard" Style="{StaticResource Studio.SectionCard}" Margin="8,0,0,12">
+                        <Border x:Name="PermissionStatusCard" Grid.Column="4" Style="{StaticResource Studio.SectionCard}" Margin="0">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Studio.SectionTitle}" Text="目录写入权限" />
                                 <DockPanel Margin="0,6,0,4">
@@ -204,7 +213,7 @@
                                 <TextBlock Style="{StaticResource Studio.PageSub}" Text="确保能够正常写出模型与配置。" />
                             </StackPanel>
                         </Border>
-                    </UniformGrid>
+                    </Grid>
 
                     <Border x:Name="CompilerCard" Style="{StaticResource Studio.SectionCard}">
                         <StackPanel>

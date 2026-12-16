@@ -123,23 +123,20 @@ namespace LodStudio.Controls
 
         protected override void OnRender(DrawingContext dc)
         {
-            double w = ActualWidth, h = ActualHeight;
-            if (w < 1) return;
-            Brush b = RuleBrush ?? TryFindResource("Brush.Line") as Brush ?? Brushes.Gray;
+            double w = ActualWidth, h = Math.Max(1, ActualHeight);
+            if (w < 8) return;
+            Brush b = RuleBrush ?? TryFindResource("Brush.DividerFade") as Brush ?? TryFindResource("Brush.Line") as Brush ?? Brushes.Gray;
+            double y = Math.Floor(h / 2) + 0.5;
+            double inset = Math.Min(16.0, w * 0.04);
             var pen = new Pen(b, 1);
-            double y = h / 2;
-            dc.PushOpacity(0.75);
             if (Ends)
             {
-                dc.DrawEllipse(b, null, new Point(2, y), 2, 2);
-                dc.DrawEllipse(b, null, new Point(w - 2, y), 2, 2);
-                dc.DrawLine(pen, new Point(8, y), new Point(w - 8, y));
+                dc.DrawLine(pen, new Point(inset + 6, y), new Point(w - inset - 6, y));
             }
             else
             {
-                dc.DrawLine(pen, new Point(0, y), new Point(w, y));
+                dc.DrawLine(pen, new Point(inset, y), new Point(w - inset, y));
             }
-            dc.Pop();
         }
     }
 }

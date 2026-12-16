@@ -140,9 +140,9 @@ namespace LodStudio.ViewModels
             {
                 switch (_writeMode)
                 {
-                    case 1: return "在 QC 旁生成 _LOD.qc，并在原 QC 中添加 $include。";
+                    case 1: return "在旁生成独立 _LOD.qc，并在原 QC 中添加 $include。";
                     case 2: return "在工程根目录生成 _LOD合集.qc，供手动复制 $lod 块。";
-                    default: return "将有效 $lod 写回 QC 或包含文件，重复生成会更新工具块。";
+                    default: return "将有效 $lod 直接写回原 QC，重复生成自动更新。";
                 }
             }
         }

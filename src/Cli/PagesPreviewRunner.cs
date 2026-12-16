@@ -12,20 +12,12 @@ namespace LodStudio.Cli
     /// <summary>Renders the studio pages offscreen and reports layout issues for each capture.</summary>
     public static class PagesPreviewRunner
     {
-        private static readonly (string Name, ThemeKind Theme, int Page, int SubPage, bool Compact)[] Captures =
+        private static readonly (string Name, ThemeKind Theme, bool Compact)[] Captures =
         {
-            ("page0_workbench_dark",         ThemeKind.Dark,  0, 0, false),
-            ("page0_workbench_light",        ThemeKind.Light, 0, 0, false),
-            ("page0_workbench_compact_dark", ThemeKind.Dark,  0, 0, true),
-            ("page1_strategy_sub0_dark",     ThemeKind.Dark,  1, 0, false),
-            ("page1_strategy_sub0_light",    ThemeKind.Light, 1, 0, false),
-            ("page1_strategy_sub1_dark",     ThemeKind.Dark,  1, 1, false),
-            ("page1_strategy_sub2_dark",     ThemeKind.Dark,  1, 2, false),
-            ("page2_toolkit_sub0_dark",      ThemeKind.Dark,  2, 0, false),
-            ("page2_toolkit_sub1_dark",      ThemeKind.Dark,  2, 1, false),
-            ("page3_prism_sub0_dark",        ThemeKind.Dark,  3, 0, false),
-            ("page3_prism_sub0_light",       ThemeKind.Light, 3, 0, false),
-            ("page3_prism_sub1_dark",        ThemeKind.Dark,  3, 1, false)
+            ("page0_workbench_dark",         ThemeKind.Dark,  false),
+            ("page0_workbench_light",        ThemeKind.Light, false),
+            ("page0_workbench_compact_dark", ThemeKind.Dark,  true),
+            ("page0_workbench_compact_light", ThemeKind.Light, true)
         };
 
         public static int Run(CommandLine cli)
@@ -89,8 +81,6 @@ namespace LodStudio.Cli
                             session.SetSize(width, height);
                             session.Vm.Settings.ThemeMode = capture.Theme == ThemeKind.Dark ? 1 : 0;
                             if (ThemeService.Current != capture.Theme) session.SetTheme(capture.Theme);
-                            session.Win.TestSetAuditRevealAllChildren(capture.Page == 1 && capture.SubPage == 0);
-                            session.Win.TestSelectMainPage(capture.Page, capture.SubPage);
                             UiPump.Frames(2);
 
                             LayoutAuditResult audit = LayoutAuditor.Audit(session.Root, capture.Name);
@@ -159,15 +149,12 @@ namespace LodStudio.Cli
 
         private static void VerifyCompactNav(ShellAuditSession session)
         {
-            var rail = (ColumnDefinition)session.Win.FindName("NavRailColumn");
-            if (rail == null || Math.Abs(rail.ActualWidth - 56) > 0.5)
-                throw new InvalidOperationException("Expected the compact navigation column to be 56 px wide.");
-            for (int i = 0; i < 4; i++)
-            {
-                var label = (FrameworkElement)session.Win.FindName("NavLabel" + i);
-                if (label == null || label.Visibility != Visibility.Collapsed)
-                    throw new InvalidOperationException("Expected all compact navigation labels to be collapsed.");
-            }
+            var settingsBtn = session.Win.FindName("BtnSettings") as FrameworkElement;
+            var versionPill = session.Win.FindName("BrandVersionPill") as FrameworkElement;
+            if (settingsBtn == null || !settingsBtn.IsVisible || settingsBtn.ActualWidth < 28)
+                throw new InvalidOperationException("Expected the top-right settings button to remain visible.");
+            if (versionPill == null || versionPill.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Expected the brand version pill to collapse in compact mode.");
         }
     }
 }

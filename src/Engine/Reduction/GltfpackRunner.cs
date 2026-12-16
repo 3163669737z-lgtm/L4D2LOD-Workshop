@@ -379,6 +379,7 @@ namespace LodStudio.Engine
                           " -si " + ratioText + " -se " + se + " -slb -noq -kn -km -kv -ke -v";
             if (profile >= 0 && profile <= 2) args += " -lodq " + profile.ToString(CultureInfo.InvariantCulture);
             if (job.ShadowMode) args += " -lodsh";
+            if (!string.IsNullOrEmpty(job.ClearancePath)) args += " -lodc " + Quote(job.ClearancePath);
             if (options.AdaptiveTriangleBudget)
             {
                 args += " -lodb";
